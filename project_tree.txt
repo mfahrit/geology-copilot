@@ -1,0 +1,106 @@
+﻿[.roo]
+  mcp.json
+[backend]
+  [agents]
+    chief_geologist.py
+    contact_agent.py
+    fault_agent.py
+    __init__.py
+  [analysis]
+    enrichment.py
+    fault_correlation.py
+    fault_orientation.py
+    geological_relations.py
+    plane_analysis.py
+    spatial_metrics.py
+    structure_analysis.py
+    __init__.py
+  [database]
+    database.py
+    __init__.py
+  [dxf]
+    export_json.py
+    importer.py
+    parser.py
+    __init__.py
+  [loaders]
+    geology_loader.py
+    __init__.py
+  [models]
+    contact.py
+    fault.py
+    feature.py
+    __init__.py
+  config.py
+  server.py
+  __init__.py
+[data]
+  [processed]
+  [raw]
+  [samples]
+  contacts.json
+  faults.json
+  geology.sqlite3
+[docs]
+  architecture.md
+  data_model.md
+  pca_algorithm.md
+[frontend]
+  [css]
+    style.css
+  [js]
+    [vendor]
+      plotly.LICENSE
+      plotly.min.js
+    app.js
+  index.html
+[samples]
+  fay_gruplu.dxf
+  fay_gruplu.dxf.txt
+  har1.jpeg
+  har2.jpeg
+  har3.jpeg
+  kontak_gruplu.dxf
+[tests]
+  ilk_test.py
+  test_analysis.py
+  test_attributes.py
+  test_contacts_export.py
+  test_database.py
+  test_dataset_stats.py
+  test_deterministic_agents.py
+  test_dxf_importer.py
+  test_enrichment.py
+  test_fault.py
+  test_fault_correlation.py
+  test_fault_field_export.py
+  test_fault_geometry.py
+  test_frontend.py
+  test_geological_relations.py
+  test_geometry.py
+  test_layer.py
+  test_loader.py
+  test_models.py
+  test_orientation_validation.py
+  test_plane_analysis.py
+  test_plane_input.py
+  test_polyline.py
+  test_server.py
+  test_z.py
+.clinerules
+.roorules
+build_portable.ps1
+CLAUDE.md
+DENEME.txt
+dist_portable.7z
+geology-copilot.zip
+PROJECT_CONTEXT.md
+Project_map.txt
+PROJECT_MEMORY.md
+project_tree.txt
+pytest.ini
+python-3.12.8-embed-amd64.zip
+README.md
+requirements.txt
+ROADMAP_V05.md
+ROADMAP_V06.md

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10191d">
+  <title>Geology Copilot - 3B Jeolog QA</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Maden jeolojisi / yerel inceleme</p>
+      <h1>3B Jeolog QA</h1>
+      <p class="subhead">Fay, kontak ve korelasyon kanıtlarını çevrimdışı inceleyin.</p>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
+  </header>
+
+  <nav class="tabs" aria-label="Rapor görünümleri">
+    <button class="tab-button active" type="button" data-tab="review-view" aria-selected="true">3B İnceleme</button>
+    <button class="tab-button" type="button" data-tab="report-view" aria-selected="false">Chief Geologist Raporu</button>
+  </nav>
+
+  <main>
+    <section id="review-view" class="tab-panel active" aria-label="3B Jeolog incelemesi">
+      <div class="workspace">
+        <section class="panel viewport-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>3B jeolojik sahne</h2>
+              <p>Easting, Northing ve gerçek kot (RL); döndürmek için sürükleyin.</p>
+            </div>
+            <button id="reset-camera" class="secondary-button" type="button">Tüm geometriye dön</button>
+          </div>
+
+          <div class="view-controls" aria-label="Sahne katmanları">
+            <label><input id="show-main-faults" type="checkbox" checked> Ana Faylar (<span id="main-fault-count">38</span>)</label>
+            <label><input id="show-single-traces" type="checkbox" checked> Tekil İzler (<span id="single-trace-count">17</span>)</label>
+            <label><input id="show-contacts" type="checkbox" checked> Kontaklar (<span id="contact-count">5</span>)</label>
+            <label class="level-control">Kot Dilimi
+              <select id="level-slicer">
+                <option value="all">Tümü</option>
+                <option value="lower">~1120m Alt Kat</option>
+                <option value="upper">~1135m Üst Kat</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>
+          <p class="canvas-note">Kesikli bağlantı, seçili fay çiftinde en yakın düzlemin diğer fay centroid'ine dik izdüşümünü gösterir.</p>
+        </section>
+
+        <aside class="right-column">
+          <section class="panel candidates-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Aday inceleme sırası</h2>
+                <p>Önce yüksek öncelikli 3B devam adayları; otomatik ilişki kurulmaz.</p>
+              </div>
+            </div>
+            <div class="filters">
+              <label>Aday türü
+                <select id="candidate-kind">
+                  <option value="fault_fault">Fay - fay</option>
+                  <option value="fault_contact">Fay - kontak</option>
+                </select>
+              </label>
+              <label>İnceleme durumu
+                <select id="review-filter">
+                  <option value="all">Tüm durumlar</option>
+                  <option value="unreviewed">İncelenmemiş</option>
+                  <option value="accept">Onaylandı</option>
+                  <option value="reject">Reddedildi</option>
+                  <option value="needs_more_data">Belirsiz</option>
+                </select>
+              </label>
+              <label class="search-label">Kimlik ara
+                <input id="candidate-search" type="search" placeholder="G1, F001...">
+              </label>
+            </div>
+            <label class="toggle-label">
+              <input id="show-all-candidates" type="checkbox">
+              Uzak adayları da göster (<span id="distant-candidate-count">0</span> / <span id="candidate-total">703</span>)
+            </label>
+            <p id="candidate-count" class="candidate-count" aria-live="polite"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fay çifti</th><th>Öncelik</th><th>Durum</th></tr>
+                </thead>
+                <tbody id="candidate-rows"></tbody>
+              </table>
+            </div>
+            <button id="load-more" class="secondary-button" type="button" hidden>Daha fazla göster</button>
+          </section>
+
+          <section class="panel detail-panel">
+            <h2>Kanıta dayalı inceleme</h2>
+            <div id="candidate-detail" class="empty-state">Bir aday seçin.</div>
+            <label>İnceleyen
+              <input id="reviewer" type="text" value="local" autocomplete="name">
+            </label>
+            <label>Jeolog notu
+              <textarea id="review-note" rows="3" maxlength="4000" placeholder="Saha yorumu / gerekçe"></textarea>
+            </label>
+            <div class="button-row">
+              <button data-decision="accept" class="accept-button" type="button" disabled>Onayla (Approved)</button>
+              <button data-decision="reject" class="reject-button" type="button" disabled>Reddet (Rejected)</button>
+              <button data-decision="needs_more_data" class="secondary-button" type="button" disabled>Belirsiz (Uncertain)</button>
+            </div>
+          </section>
+
+          <section class="panel contact-panel">
+            <h2>Kontak jeolojik bağlamı</h2>
+            <p>Kaynakta bulunmayan litoloji ve yorumlar jeolog tarafından girilir.</p>
+            <label>Kontak
+              <select id="contact-select"></select>
+            </label>
+            <label>Birim A
+              <input id="unit-a" type="text">
+            </label>
+            <label>Birim B
+              <input id="unit-b" type="text">
+            </label>
+            <label>Kontak türü
+              <input id="contact-type" type="text" placeholder="Jeolog tarafından girilir">
+            </label>
+            <label>Stratigrafik sıra
+              <input id="stratigraphic-order" type="text">
+            </label>
+            <button id="save-contact-context" class="secondary-button" type="button">Bağlamı kaydet</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="report-view" class="tab-panel" aria-label="Chief Geologist deterministik raporu" hidden>
+      <div class="report-layout">
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Chief Geologist / deterministik kanıt raporu</h2>
+              <p id="report-method">Yerel kanıta dayalı rapor yükleniyor...</p>
+            </div>
+            <button id="refresh-report" class="secondary-button" type="button">Raporu yenile</button>
+          </div>
+          <div id="report-summary" class="summary-grid"></div>
+          <div id="validation-summary" class="validation-summary"></div>
+        </section>
+        <section class="panel report-claims-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Rapor kanıtları</h2>
+              <p>İddialar doğrulama durumu ve belirsizlik notlarıyla sunulur.</p>
+            </div>
+            <label>Kanıt türü
+              <select id="report-claim-filter">
+                <option value="all">Tümü</option>
+                <option value="high_priority">Yüksek öncelikli adaylar</option>
+                <option value="fault_field_orientation_comparison">Datamine / PCA karşılaştırması</option>
+                <option value="correlation_validation_limitation">Doğrulama sınırlamaları</option>
+              </select>
+            </label>
+          </div>
+          <div id="report-claims" class="report-claims"></div>
+          <button id="load-report-claims" class="secondary-button" type="button" hidden>Daha fazla kanıt göster</button>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/vendor/plotly.min.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,6707 @@
+[
+  {
+    "id": "F001",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 15,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565956.9,
+          4262515.09,
+          1120.13
+        ],
+        [
+          565957.15,
+          4262515.8,
+          1120.18
+        ],
+        [
+          565957.49,
+          4262515.82,
+          1120.68
+        ],
+        [
+          565958.04,
+          4262516.59,
+          1120.08
+        ],
+        [
+          565959.94,
+          4262515.13,
+          1119.36
+        ],
+        [
+          565960.0,
+          4262514.73,
+          1117.93
+        ],
+        [
+          565960.05,
+          4262514.22,
+          1118.61
+        ],
+        [
+          565960.5,
+          4262514.32,
+          1120.08
+        ],
+        [
+          565960.77,
+          4262514.93,
+          1116.09
+        ],
+        [
+          565960.98,
+          4262514.61,
+          1116.01
+        ],
+        [
+          565960.81,
+          4262514.24,
+          1120.21
+        ],
+        [
+          565963.37,
+          4262514.56,
+          1120.3
+        ],
+        [
+          565964.72,
+          4262514.68,
+          1120.05
+        ],
+        [
+          565965.19,
+          4262514.77,
+          1120.5
+        ],
+        [
+          565965.55,
+          4262514.86,
+          1120.58
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G1",
+      "datamine_strike": 98.0,
+      "datamine_dip": 82.0,
+      "datamine_dip_direction": 188.0,
+      "field_measurement_text": "G1 98/82",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 15,
+      "min_z": 1116.01,
+      "max_z": 1120.68,
+      "avg_z": 1119.39,
+      "length_2d": 12.06,
+      "length_3d": 22.51,
+      "azimuth": 91.52,
+      "center_x": 565960.76,
+      "center_y": 4262514.96,
+      "center_z": 1119.39,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 97.43680654019033,
+      "dip": 82.60098559611856,
+      "dip_direction": 187.43680654019033,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.5417199600462227,
+        "planarity_ratio": 0.33903509789071906,
+        "z_span_m": 4.670000000000073,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.600986,
+      "datamine_dip_direction_error_deg": 0.563193,
+      "angular_error_deg": 0.820167
+    },
+    "relations": []
+  },
+  {
+    "id": "F002",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 16,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565956.3,
+          4262515.25,
+          1117.24
+        ],
+        [
+          565957.04,
+          4262516.55,
+          1119.39
+        ],
+        [
+          565958.04,
+          4262516.59,
+          1120.08
+        ],
+        [
+          565960.32,
+          4262516.63,
+          1120.3
+        ],
+        [
+          565960.19,
+          4262518.44,
+          1118.61
+        ],
+        [
+          565960.3,
+          4262518.43,
+          1118.66
+        ],
+        [
+          565961.97,
+          4262518.65,
+          1117.98
+        ],
+        [
+          565962.01,
+          4262517.89,
+          1120.09
+        ],
+        [
+          565962.34,
+          4262518.08,
+          1120.04
+        ],
+        [
+          565963.18,
+          4262518.77,
+          1119.44
+        ],
+        [
+          565967.44,
+          4262520.95,
+          1119.45
+        ],
+        [
+          565967.62,
+          4262520.64,
+          1119.41
+        ],
+        [
+          565968.5,
+          4262520.03,
+          1119.28
+        ],
+        [
+          565967.87,
+          4262521.32,
+          1120.8
+        ],
+        [
+          565968.4,
+          4262521.41,
+          1121.68
+        ],
+        [
+          565969.32,
+          4262520.6,
+          1121.62
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G2",
+      "datamine_strike": 246.0,
+      "datamine_dip": 86.0,
+      "datamine_dip_direction": 336.0,
+      "field_measurement_text": "G2 246/86",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 16,
+      "min_z": 1117.24,
+      "max_z": 1121.68,
+      "avg_z": 1119.63,
+      "length_2d": 20.03,
+      "length_3d": 24.99,
+      "azimuth": 67.66,
+      "center_x": 565963.18,
+      "center_y": 4262518.76,
+      "center_z": 1119.63,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 246.29285543309487,
+      "dip": 82.31347674778841,
+      "dip_direction": 336.29285543309487,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.20162759809043984,
+        "planarity_ratio": 0.5686964644578657,
+        "z_span_m": 4.440000000000055,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 3.686523,
+      "datamine_dip_direction_error_deg": 0.292855,
+      "angular_error_deg": 3.698013
+    },
+    "relations": []
+  },
+  {
+    "id": "F003",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 49,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565941.05,
+          4262514.25,
+          1135.82
+        ],
+        [
+          565943.16,
+          4262515.22,
+          1135.67
+        ],
+        [
+          565943.55,
+          4262516.54,
+          1133.09
+        ],
+        [
+          565944.66,
+          4262515.7,
+          1135.25
+        ],
+        [
+          565945.19,
+          4262515.8,
+          1134.96
+        ],
+        [
+          565945.31,
+          4262515.52,
+          1134.71
+        ],
+        [
+          565945.67,
+          4262515.34,
+          1136.49
+        ],
+        [
+          565948.39,
+          4262516.44,
+          1136.45
+        ],
+        [
+          565952.19,
+          4262518.3,
+          1134.68
+        ],
+        [
+          565952.08,
+          4262519.11,
+          1134.55
+        ],
+        [
+          565952.48,
+          4262519.68,
+          1134.27
+        ],
+        [
+          565953.09,
+          4262518.54,
+          1133.57
+        ],
+        [
+          565952.93,
+          4262519.8,
+          1132.9
+        ],
+        [
+          565953.9,
+          4262518.56,
+          1134.62
+        ],
+        [
+          565953.47,
+          4262520.56,
+          1131.81
+        ],
+        [
+          565954.53,
+          4262518.32,
+          1134.93
+        ],
+        [
+          565954.56,
+          4262518.74,
+          1134.84
+        ],
+        [
+          565956.64,
+          4262519.0,
+          1134.93
+        ],
+        [
+          565956.56,
+          4262520.08,
+          1134.55
+        ],
+        [
+          565957.22,
+          4262519.25,
+          1134.23
+        ],
+        [
+          565957.56,
+          4262519.12,
+          1134.93
+        ],
+        [
+          565957.24,
+          4262520.45,
+          1134.17
+        ],
+        [
+          565957.03,
+          4262521.12,
+          1134.0
+        ],
+        [
+          565957.86,
+          4262519.21,
+          1134.95
+        ],
+        [
+          565958.5,
+          4262519.38,
+          1134.61
+        ],
+        [
+          565959.31,
+          4262518.38,
+          1134.41
+        ],
+        [
+          565957.81,
+          4262522.5,
+          1131.55
+        ],
+        [
+          565957.87,
+          4262522.75,
+          1131.22
+        ],
+        [
+          565959.91,
+          4262519.97,
+          1133.95
+        ],
+        [
+          565960.55,
+          4262519.72,
+          1134.82
+        ],
+        [
+          565961.17,
+          4262519.63,
+          1135.15
+        ],
+        [
+          565961.19,
+          4262519.67,
+          1135.2
+        ],
+        [
+          565961.52,
+          4262519.84,
+          1135.19
+        ],
+        [
+          565960.64,
+          4262521.51,
+          1131.04
+        ],
+        [
+          565963.69,
+          4262518.49,
+          1135.04
+        ],
+        [
+          565963.61,
+          4262520.38,
+          1135.1
+        ],
+        [
+          565963.3,
+          4262522.05,
+          1133.2
+        ],
+        [
+          565964.42,
+          4262519.77,
+          1135.23
+        ],
+        [
+          565963.19,
+          4262522.8,
+          1130.7
+        ],
+        [
+          565963.82,
+          4262522.87,
+          1132.14
+        ],
+        [
+          565965.22,
+          4262521.01,
+          1135.21
+        ],
+        [
+          565965.87,
+          4262519.71,
+          1135.21
+        ],
+        [
+          565964.61,
+          4262523.38,
+          1131.15
+        ],
+        [
+          565966.89,
+          4262519.17,
+          1134.91
+        ],
+        [
+          565965.41,
+          4262523.34,
+          1132.02
+        ],
+        [
+          565967.16,
+          4262519.78,
+          1134.97
+        ],
+        [
+          565966.85,
+          4262523.92,
+          1131.83
+        ],
+        [
+          565966.99,
+          4262524.13,
+          1131.64
+        ],
+        [
+          565966.93,
+          4262524.25,
+          1131.08
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G3",
+      "datamine_strike": 259.0,
+      "datamine_dip": 47.0,
+      "datamine_dip_direction": 349.0,
+      "field_measurement_text": "G3 259/47",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 49,
+      "min_z": 1130.7,
+      "max_z": 1136.49,
+      "avg_z": 1134.02,
+      "length_2d": 86.22,
+      "length_3d": 115.57,
+      "azimuth": 68.87,
+      "center_x": 565957.4,
+      "center_y": 4262519.65,
+      "center_z": 1134.02,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 258.9844952967285,
+      "dip": 46.0233232700364,
+      "dip_direction": 348.9844952967285,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.25040744155428196,
+        "planarity_ratio": 0.28015617430981415,
+        "z_span_m": 5.789999999999964,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.976677,
+      "datamine_dip_direction_error_deg": 0.015505,
+      "angular_error_deg": 0.976742
+    },
+    "relations": []
+  },
+  {
+    "id": "F004",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 10,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565963.37,
+          4262515.84,
+          1134.52
+        ],
+        [
+          565961.95,
+          4262516.19,
+          1135.19
+        ],
+        [
+          565963.02,
+          4262517.19,
+          1135.16
+        ],
+        [
+          565963.5,
+          4262515.28,
+          1132.48
+        ],
+        [
+          565961.17,
+          4262519.63,
+          1135.15
+        ],
+        [
+          565961.53,
+          4262518.05,
+          1130.99
+        ],
+        [
+          565961.3,
+          4262518.36,
+          1131.04
+        ],
+        [
+          565959.91,
+          4262519.97,
+          1133.95
+        ],
+        [
+          565960.77,
+          4262519.55,
+          1130.97
+        ],
+        [
+          565960.37,
+          4262519.76,
+          1131.29
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G4",
+      "datamine_strike": 146.0,
+      "datamine_dip": 88.0,
+      "datamine_dip_direction": 236.0,
+      "field_measurement_text": "G4 146/88",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 10,
+      "min_z": 1130.97,
+      "max_z": 1135.19,
+      "avg_z": 1133.07,
+      "length_2d": 15.37,
+      "length_3d": 24.15,
+      "azimuth": 322.57,
+      "center_x": 565961.69,
+      "center_y": 4262517.98,
+      "center_z": 1133.07,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 146.04874465526842,
+      "dip": 88.01594381799099,
+      "dip_direction": 236.04874465526842,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.7013025250020799,
+        "planarity_ratio": 0.24694660454508685,
+        "z_span_m": 4.220000000000027,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.015944,
+      "datamine_dip_direction_error_deg": 0.048745,
+      "angular_error_deg": 0.051258
+    },
+    "relations": []
+  },
+  {
+    "id": "F005",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 121,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565938.36,
+          4262507.02,
+          1135.79
+        ],
+        [
+          565941.4,
+          4262507.52,
+          1135.18
+        ],
+        [
+          565941.44,
+          4262507.57,
+          1135.18
+        ],
+        [
+          565944.5,
+          4262508.21,
+          1135.09
+        ],
+        [
+          565945.31,
+          4262515.52,
+          1134.71
+        ],
+        [
+          565946.58,
+          4262512.94,
+          1135.79
+        ],
+        [
+          565946.82,
+          4262513.83,
+          1134.54
+        ],
+        [
+          565946.9,
+          4262513.75,
+          1134.72
+        ],
+        [
+          565946.98,
+          4262513.77,
+          1134.89
+        ],
+        [
+          565947.51,
+          4262512.9,
+          1134.57
+        ],
+        [
+          565948.14,
+          4262512.46,
+          1135.48
+        ],
+        [
+          565948.14,
+          4262512.64,
+          1135.4
+        ],
+        [
+          565949.89,
+          4262511.39,
+          1135.56
+        ],
+        [
+          565950.98,
+          4262511.36,
+          1135.29
+        ],
+        [
+          565951.71,
+          4262510.99,
+          1135.34
+        ],
+        [
+          565952.67,
+          4262510.74,
+          1135.57
+        ],
+        [
+          565952.75,
+          4262513.41,
+          1134.17
+        ],
+        [
+          565949.53,
+          4262522.91,
+          1134.64
+        ],
+        [
+          565950.05,
+          4262522.05,
+          1135.36
+        ],
+        [
+          565955.47,
+          4262510.07,
+          1134.73
+        ],
+        [
+          565950.01,
+          4262522.87,
+          1133.49
+        ],
+        [
+          565954.71,
+          4262512.7,
+          1133.42
+        ],
+        [
+          565955.3,
+          4262511.63,
+          1135.57
+        ],
+        [
+          565954.13,
+          4262515.62,
+          1134.44
+        ],
+        [
+          565952.48,
+          4262519.68,
+          1134.27
+        ],
+        [
+          565955.51,
+          4262512.79,
+          1134.95
+        ],
+        [
+          565956.68,
+          4262510.39,
+          1134.6
+        ],
+        [
+          565956.3,
+          4262511.99,
+          1134.9
+        ],
+        [
+          565956.62,
+          4262511.85,
+          1134.96
+        ],
+        [
+          565956.87,
+          4262511.46,
+          1134.85
+        ],
+        [
+          565956.79,
+          4262511.92,
+          1135.0
+        ],
+        [
+          565955.58,
+          4262514.94,
+          1134.46
+        ],
+        [
+          565954.53,
+          4262518.32,
+          1134.93
+        ],
+        [
+          565955.93,
+          4262516.48,
+          1134.7
+        ],
+        [
+          565956.64,
+          4262515.43,
+          1134.31
+        ],
+        [
+          565957.3,
+          4262514.46,
+          1134.62
+        ],
+        [
+          565957.98,
+          4262513.12,
+          1135.04
+        ],
+        [
+          565955.68,
+          4262520.62,
+          1133.68
+        ],
+        [
+          565958.66,
+          4262513.78,
+          1134.49
+        ],
+        [
+          565958.92,
+          4262513.23,
+          1135.03
+        ],
+        [
+          565959.48,
+          4262512.05,
+          1134.59
+        ],
+        [
+          565958.97,
+          4262513.37,
+          1134.09
+        ],
+        [
+          565959.26,
+          4262513.12,
+          1135.02
+        ],
+        [
+          565957.61,
+          4262517.43,
+          1134.71
+        ],
+        [
+          565956.56,
+          4262520.08,
+          1134.55
+        ],
+        [
+          565956.55,
+          4262520.32,
+          1134.41
+        ],
+        [
+          565958.32,
+          4262516.69,
+          1134.14
+        ],
+        [
+          565960.32,
+          4262512.14,
+          1134.41
+        ],
+        [
+          565956.65,
+          4262520.72,
+          1134.18
+        ],
+        [
+          565957.56,
+          4262519.12,
+          1134.93
+        ],
+        [
+          565959.9,
+          4262513.77,
+          1135.68
+        ],
+        [
+          565959.94,
+          4262513.8,
+          1135.69
+        ],
+        [
+          565957.03,
+          4262521.12,
+          1134.0
+        ],
+        [
+          565957.53,
+          4262520.41,
+          1134.81
+        ],
+        [
+          565959.61,
+          4262516.61,
+          1134.89
+        ],
+        [
+          565961.49,
+          4262513.16,
+          1135.27
+        ],
+        [
+          565961.95,
+          4262516.19,
+          1135.19
+        ],
+        [
+          565962.15,
+          4262516.51,
+          1135.22
+        ],
+        [
+          565962.69,
+          4262515.84,
+          1135.02
+        ],
+        [
+          565962.71,
+          4262516.1,
+          1134.96
+        ],
+        [
+          565960.31,
+          4262523.33,
+          1133.74
+        ],
+        [
+          565961.49,
+          4262522.86,
+          1135.51
+        ],
+        [
+          565963.69,
+          4262518.49,
+          1135.04
+        ],
+        [
+          565965.03,
+          4262517.32,
+          1134.1
+        ],
+        [
+          565963.84,
+          4262521.17,
+          1135.05
+        ],
+        [
+          565962.77,
+          4262523.99,
+          1135.85
+        ],
+        [
+          565963.75,
+          4262521.84,
+          1134.8
+        ],
+        [
+          565965.17,
+          4262518.67,
+          1134.81
+        ],
+        [
+          565965.58,
+          4262518.59,
+          1134.75
+        ],
+        [
+          565965.22,
+          4262521.01,
+          1135.21
+        ],
+        [
+          565965.14,
+          4262522.04,
+          1134.81
+        ],
+        [
+          565963.1,
+          4262527.07,
+          1135.56
+        ],
+        [
+          565967.34,
+          4262519.32,
+          1134.76
+        ],
+        [
+          565967.16,
+          4262519.78,
+          1134.97
+        ],
+        [
+          565963.83,
+          4262527.57,
+          1134.65
+        ],
+        [
+          565968.79,
+          4262520.01,
+          1134.59
+        ],
+        [
+          565968.97,
+          4262519.96,
+          1134.52
+        ],
+        [
+          565968.78,
+          4262523.85,
+          1134.72
+        ],
+        [
+          565967.47,
+          4262527.3,
+          1134.28
+        ],
+        [
+          565969.08,
+          4262523.9,
+          1135.09
+        ],
+        [
+          565967.92,
+          4262526.61,
+          1135.45
+        ],
+        [
+          565969.12,
+          4262525.45,
+          1135.31
+        ],
+        [
+          565969.1,
+          4262525.56,
+          1135.27
+        ],
+        [
+          565970.26,
+          4262524.65,
+          1135.09
+        ],
+        [
+          565968.96,
+          4262528.07,
+          1135.25
+        ],
+        [
+          565971.75,
+          4262522.52,
+          1135.13
+        ],
+        [
+          565968.34,
+          4262530.48,
+          1134.33
+        ],
+        [
+          565968.6,
+          4262529.99,
+          1135.47
+        ],
+        [
+          565969.44,
+          4262528.1,
+          1135.35
+        ],
+        [
+          565970.2,
+          4262526.71,
+          1135.06
+        ],
+        [
+          565972.19,
+          4262522.69,
+          1135.74
+        ],
+        [
+          565970.03,
+          4262528.79,
+          1135.02
+        ],
+        [
+          565970.89,
+          4262527.43,
+          1134.47
+        ],
+        [
+          565973.29,
+          4262521.88,
+          1135.51
+        ],
+        [
+          565972.94,
+          4262525.71,
+          1135.07
+        ],
+        [
+          565974.98,
+          4262521.11,
+          1134.65
+        ],
+        [
+          565974.1,
+          4262524.26,
+          1135.68
+        ],
+        [
+          565975.79,
+          4262522.39,
+          1135.32
+        ],
+        [
+          565978.38,
+          4262525.92,
+          1135.35
+        ],
+        [
+          565979.51,
+          4262523.35,
+          1134.89
+        ],
+        [
+          565979.99,
+          4262522.97,
+          1134.73
+        ],
+        [
+          565978.42,
+          4262527.17,
+          1135.23
+        ],
+        [
+          565979.41,
+          4262524.99,
+          1135.77
+        ],
+        [
+          565979.79,
+          4262525.21,
+          1135.94
+        ],
+        [
+          565980.67,
+          4262524.6,
+          1135.67
+        ],
+        [
+          565982.86,
+          4262524.01,
+          1134.85
+        ],
+        [
+          565981.97,
+          4262526.43,
+          1134.51
+        ],
+        [
+          565982.48,
+          4262525.32,
+          1135.13
+        ],
+        [
+          565983.61,
+          4262523.91,
+          1134.56
+        ],
+        [
+          565983.81,
+          4262524.5,
+          1135.48
+        ],
+        [
+          565982.96,
+          4262528.22,
+          1135.24
+        ],
+        [
+          565984.65,
+          4262524.31,
+          1135.23
+        ],
+        [
+          565982.81,
+          4262528.84,
+          1134.31
+        ],
+        [
+          565983.62,
+          4262527.9,
+          1135.61
+        ],
+        [
+          565984.53,
+          4262527.63,
+          1136.19
+        ],
+        [
+          565985.65,
+          4262527.66,
+          1135.61
+        ],
+        [
+          565987.59,
+          4262525.83,
+          1134.59
+        ],
+        [
+          565986.81,
+          4262527.64,
+          1135.45
+        ],
+        [
+          565987.22,
+          4262527.45,
+          1135.4
+        ],
+        [
+          565990.47,
+          4262527.41,
+          1135.42
+        ],
+        [
+          565991.01,
+          4262526.86,
+          1135.33
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G5",
+      "datamine_strike": 210.0,
+      "datamine_dip": 1.0,
+      "datamine_dip_direction": 300.0,
+      "field_measurement_text": "G5 210/1",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 121,
+      "min_z": 1133.42,
+      "max_z": 1136.19,
+      "avg_z": 1134.96,
+      "length_2d": 375.34,
+      "length_3d": 387.24,
+      "azimuth": 69.35,
+      "center_x": 565964.14,
+      "center_y": 4262519.6,
+      "center_z": 1134.96,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 224.40525434571617,
+      "dip": 1.435787830159775,
+      "dip_direction": 314.4052543457162,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.26812130049646954,
+        "planarity_ratio": 0.143585354833575,
+        "z_span_m": 2.769999999999982,
+        "near_horizontal": true,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.435788,
+      "datamine_dip_direction_error_deg": 14.405254,
+      "angular_error_deg": 0.52932
+    },
+    "relations": []
+  },
+  {
+    "id": "F006",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 19,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565950.01,
+          4262522.87,
+          1133.49
+        ],
+        [
+          565951.51,
+          4262521.58,
+          1131.16
+        ],
+        [
+          565953.4,
+          4262518.97,
+          1131.38
+        ],
+        [
+          565954.56,
+          4262518.74,
+          1134.84
+        ],
+        [
+          565956.64,
+          4262515.43,
+          1134.31
+        ],
+        [
+          565956.85,
+          4262515.47,
+          1133.47
+        ],
+        [
+          565957.64,
+          4262515.96,
+          1132.06
+        ],
+        [
+          565957.95,
+          4262515.56,
+          1134.58
+        ],
+        [
+          565958.31,
+          4262514.14,
+          1134.01
+        ],
+        [
+          565958.79,
+          4262514.35,
+          1131.11
+        ],
+        [
+          565958.66,
+          4262513.78,
+          1134.49
+        ],
+        [
+          565959.26,
+          4262513.12,
+          1135.02
+        ],
+        [
+          565959.94,
+          4262513.8,
+          1135.69
+        ],
+        [
+          565959.9,
+          4262513.77,
+          1135.68
+        ],
+        [
+          565960.32,
+          4262513.47,
+          1130.87
+        ],
+        [
+          565960.32,
+          4262512.14,
+          1134.41
+        ],
+        [
+          565961.07,
+          4262511.76,
+          1133.18
+        ],
+        [
+          565962.05,
+          4262512.46,
+          1132.15
+        ],
+        [
+          565962.46,
+          4262512.62,
+          1131.82
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G6",
+      "datamine_strike": 312.0,
+      "datamine_dip": 82.0,
+      "datamine_dip_direction": 42.0,
+      "field_measurement_text": "G6 312/82",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 19,
+      "min_z": 1130.87,
+      "max_z": 1135.69,
+      "avg_z": 1133.35,
+      "length_2d": 20.75,
+      "length_3d": 41.47,
+      "azimuth": 129.46,
+      "center_x": 565957.88,
+      "center_y": 4262515.26,
+      "center_z": 1133.35,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 312.2611504437195,
+      "dip": 82.78039773872943,
+      "dip_direction": 42.261150443719494,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.3473353377502892,
+        "planarity_ratio": 0.3135633018109085,
+        "z_span_m": 4.820000000000164,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.780398,
+      "datamine_dip_direction_error_deg": 0.26115,
+      "angular_error_deg": 0.822206
+    },
+    "relations": []
+  },
+  {
+    "id": "F007",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 25,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565959.48,
+          4262512.05,
+          1134.59
+        ],
+        [
+          565960.81,
+          4262511.8,
+          1133.29
+        ],
+        [
+          565962.05,
+          4262512.46,
+          1132.15
+        ],
+        [
+          565961.49,
+          4262513.16,
+          1135.27
+        ],
+        [
+          565962.46,
+          4262512.62,
+          1131.82
+        ],
+        [
+          565963.18,
+          4262513.24,
+          1131.14
+        ],
+        [
+          565963.37,
+          4262513.61,
+          1131.15
+        ],
+        [
+          565963.5,
+          4262515.28,
+          1132.48
+        ],
+        [
+          565963.37,
+          4262515.84,
+          1134.52
+        ],
+        [
+          565964.19,
+          4262516.03,
+          1132.8
+        ],
+        [
+          565964.44,
+          4262516.46,
+          1130.86
+        ],
+        [
+          565964.89,
+          4262516.6,
+          1132.69
+        ],
+        [
+          565965.05,
+          4262516.79,
+          1132.65
+        ],
+        [
+          565965.17,
+          4262516.85,
+          1133.25
+        ],
+        [
+          565965.03,
+          4262517.32,
+          1134.1
+        ],
+        [
+          565965.79,
+          4262517.78,
+          1133.41
+        ],
+        [
+          565966.33,
+          4262517.75,
+          1133.77
+        ],
+        [
+          565965.68,
+          4262518.58,
+          1134.65
+        ],
+        [
+          565968.98,
+          4262519.39,
+          1132.04
+        ],
+        [
+          565968.32,
+          4262520.09,
+          1133.3
+        ],
+        [
+          565968.8,
+          4262519.94,
+          1134.52
+        ],
+        [
+          565968.95,
+          4262520.47,
+          1131.06
+        ],
+        [
+          565971.06,
+          4262523.04,
+          1133.93
+        ],
+        [
+          565972.22,
+          4262522.9,
+          1131.4
+        ],
+        [
+          565972.19,
+          4262522.69,
+          1135.74
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G7",
+      "datamine_strike": 45.0,
+      "datamine_dip": 78.0,
+      "datamine_dip_direction": 135.0,
+      "field_measurement_text": "G7 45/78",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 25,
+      "min_z": 1130.86,
+      "max_z": 1135.74,
+      "avg_z": 1133.06,
+      "length_2d": 23.67,
+      "length_3d": 49.42,
+      "azimuth": 50.07,
+      "center_x": 565965.47,
+      "center_y": 4262516.91,
+      "center_z": 1133.06,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 45.42255060561769,
+      "dip": 77.69595360134552,
+      "dip_direction": 135.4225506056177,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.2949888483838348,
+        "planarity_ratio": 0.3491788848266539,
+        "z_span_m": 4.880000000000109,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.304046,
+      "datamine_dip_direction_error_deg": 0.422551,
+      "angular_error_deg": 0.512914
+    },
+    "relations": []
+  },
+  {
+    "id": "F008",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 22,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565958.27,
+          4262527.14,
+          1134.16
+        ],
+        [
+          565959.03,
+          4262525.87,
+          1136.05
+        ],
+        [
+          565958.48,
+          4262528.22,
+          1132.62
+        ],
+        [
+          565960.01,
+          4262526.14,
+          1136.15
+        ],
+        [
+          565960.04,
+          4262526.2,
+          1136.1
+        ],
+        [
+          565959.77,
+          4262528.02,
+          1134.37
+        ],
+        [
+          565960.86,
+          4262526.58,
+          1136.09
+        ],
+        [
+          565961.55,
+          4262529.03,
+          1132.25
+        ],
+        [
+          565963.1,
+          4262527.07,
+          1135.56
+        ],
+        [
+          565963.83,
+          4262527.57,
+          1134.65
+        ],
+        [
+          565964.3,
+          4262529.11,
+          1131.98
+        ],
+        [
+          565964.54,
+          4262528.67,
+          1132.62
+        ],
+        [
+          565964.63,
+          4262528.86,
+          1132.35
+        ],
+        [
+          565967.47,
+          4262527.3,
+          1134.28
+        ],
+        [
+          565967.63,
+          4262528.17,
+          1132.15
+        ],
+        [
+          565969.44,
+          4262528.1,
+          1135.35
+        ],
+        [
+          565970.03,
+          4262528.79,
+          1135.02
+        ],
+        [
+          565970.19,
+          4262529.69,
+          1133.46
+        ],
+        [
+          565970.89,
+          4262527.43,
+          1134.47
+        ],
+        [
+          565970.48,
+          4262529.52,
+          1133.23
+        ],
+        [
+          565970.74,
+          4262528.94,
+          1133.92
+        ],
+        [
+          565971.98,
+          4262527.1,
+          1133.56
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G8",
+      "datamine_strike": 265.0,
+      "datamine_dip": 58.0,
+      "datamine_dip_direction": 355.0,
+      "field_measurement_text": "G8 265/58",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 22,
+      "min_z": 1131.98,
+      "max_z": 1136.15,
+      "avg_z": 1134.11,
+      "length_2d": 33.55,
+      "length_3d": 51.12,
+      "azimuth": 90.17,
+      "center_x": 565964.88,
+      "center_y": 4262527.89,
+      "center_z": 1134.11,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 265.81208917826984,
+      "dip": 57.24260174085582,
+      "dip_direction": 355.81208917826984,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.3323174404491462,
+        "planarity_ratio": 0.35312952846465323,
+        "z_span_m": 4.170000000000073,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.757398,
+      "datamine_dip_direction_error_deg": 0.812089,
+      "angular_error_deg": 1.021763
+    },
+    "relations": []
+  },
+  {
+    "id": "F009",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565957.28,
+          4262525.36,
+          1131.99
+        ],
+        [
+          565958.28,
+          4262525.15,
+          1135.49
+        ],
+        [
+          565960.01,
+          4262526.14,
+          1136.15
+        ],
+        [
+          565962.68,
+          4262524.09,
+          1135.74
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G9",
+      "datamine_strike": 112.0,
+      "datamine_dip": 73.0,
+      "datamine_dip_direction": 202.0,
+      "field_measurement_text": "G9 112/73",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.99,
+      "max_z": 1136.15,
+      "avg_z": 1134.84,
+      "length_2d": 6.38,
+      "length_3d": 9.14,
+      "azimuth": 103.23,
+      "center_x": 565959.56,
+      "center_y": 4262525.19,
+      "center_z": 1134.84,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 111.74122603681681,
+      "dip": 72.95676679790276,
+      "dip_direction": 201.7412260368168,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.47155092050509867,
+        "planarity_ratio": 0.41125964493534606,
+        "z_span_m": 4.160000000000082,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.043233,
+      "datamine_dip_direction_error_deg": 0.258774,
+      "angular_error_deg": 0.251187
+    },
+    "relations": []
+  },
+  {
+    "id": "F010",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565942.4,
+          4262506.65,
+          1133.39
+        ],
+        [
+          565942.16,
+          4262507.19,
+          1131.25
+        ],
+        [
+          565944.65,
+          4262507.74,
+          1133.46
+        ],
+        [
+          565944.65,
+          4262507.96,
+          1131.02
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G10",
+      "datamine_strike": 249.0,
+      "datamine_dip": 79.0,
+      "datamine_dip_direction": 339.0,
+      "field_measurement_text": "G10 249/79",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.02,
+      "max_z": 1133.46,
+      "avg_z": 1132.28,
+      "length_2d": 3.36,
+      "length_3d": 8.04,
+      "azimuth": 59.79,
+      "center_x": 565943.47,
+      "center_y": 4262507.38,
+      "center_z": 1132.28,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 248.9818772381691,
+      "dip": 80.40629087501436,
+      "dip_direction": 338.9818772381691,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.9043464546790857,
+        "planarity_ratio": 0.09289470402705471,
+        "z_span_m": 2.4400000000000546,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 1.406291,
+      "datamine_dip_direction_error_deg": 0.018123,
+      "angular_error_deg": 1.406404
+    },
+    "relations": []
+  },
+  {
+    "id": "F011",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 17,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565924.71,
+          4262505.92,
+          1135.96
+        ],
+        [
+          565927.12,
+          4262508.89,
+          1131.86
+        ],
+        [
+          565927.74,
+          4262507.74,
+          1135.64
+        ],
+        [
+          565928.42,
+          4262508.21,
+          1135.76
+        ],
+        [
+          565931.07,
+          4262509.84,
+          1132.14
+        ],
+        [
+          565931.11,
+          4262509.03,
+          1133.33
+        ],
+        [
+          565931.2,
+          4262508.47,
+          1134.74
+        ],
+        [
+          565932.16,
+          4262507.66,
+          1135.79
+        ],
+        [
+          565933.44,
+          4262507.54,
+          1135.87
+        ],
+        [
+          565935.11,
+          4262507.11,
+          1136.13
+        ],
+        [
+          565935.26,
+          4262508.53,
+          1133.03
+        ],
+        [
+          565936.01,
+          4262509.34,
+          1131.11
+        ],
+        [
+          565936.48,
+          4262507.33,
+          1135.65
+        ],
+        [
+          565937.17,
+          4262506.94,
+          1135.61
+        ],
+        [
+          565938.36,
+          4262507.02,
+          1135.79
+        ],
+        [
+          565939.87,
+          4262509.51,
+          1131.28
+        ],
+        [
+          565941.44,
+          4262507.57,
+          1135.18
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G11",
+      "datamine_strike": 271.0,
+      "datamine_dip": 62.0,
+      "datamine_dip_direction": 1.0,
+      "field_measurement_text": "G11 271/62",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 17,
+      "min_z": 1131.11,
+      "max_z": 1136.13,
+      "avg_z": 1134.4,
+      "length_2d": 26.7,
+      "length_3d": 45.46,
+      "azimuth": 84.37,
+      "center_x": 565933.33,
+      "center_y": 4262508.04,
+      "center_z": 1134.4,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 270.4734570473897,
+      "dip": 61.63727504755659,
+      "dip_direction": 0.4734570473896654,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.43505729346703964,
+        "planarity_ratio": 0.22825564800789006,
+        "z_span_m": 5.020000000000209,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.362725,
+      "datamine_dip_direction_error_deg": 0.526543,
+      "angular_error_deg": 0.58905
+    },
+    "relations": []
+  },
+  {
+    "id": "F012",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 18,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565923.09,
+          4262506.56,
+          1133.48
+        ],
+        [
+          565923.15,
+          4262505.53,
+          1133.33
+        ],
+        [
+          565923.4,
+          4262506.9,
+          1132.99
+        ],
+        [
+          565923.83,
+          4262505.89,
+          1135.59
+        ],
+        [
+          565924.31,
+          4262505.06,
+          1135.67
+        ],
+        [
+          565924.63,
+          4262505.66,
+          1136.03
+        ],
+        [
+          565924.62,
+          4262505.26,
+          1135.95
+        ],
+        [
+          565924.71,
+          4262505.92,
+          1135.96
+        ],
+        [
+          565928.06,
+          4262506.63,
+          1135.91
+        ],
+        [
+          565928.24,
+          4262505.2,
+          1135.4
+        ],
+        [
+          565927.73,
+          4262505.3,
+          1131.55
+        ],
+        [
+          565928.41,
+          4262505.23,
+          1135.44
+        ],
+        [
+          565928.44,
+          4262505.31,
+          1135.51
+        ],
+        [
+          565928.89,
+          4262504.85,
+          1132.04
+        ],
+        [
+          565929.67,
+          4262504.41,
+          1134.72
+        ],
+        [
+          565931.04,
+          4262504.76,
+          1134.72
+        ],
+        [
+          565931.95,
+          4262504.71,
+          1134.4
+        ],
+        [
+          565932.14,
+          4262505.21,
+          1131.48
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G12",
+      "datamine_strike": 278.0,
+      "datamine_dip": 85.0,
+      "datamine_dip_direction": 8.0,
+      "field_measurement_text": "G12 278/85",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 18,
+      "min_z": 1131.48,
+      "max_z": 1136.03,
+      "avg_z": 1134.45,
+      "length_2d": 16.78,
+      "length_3d": 32.71,
+      "azimuth": 98.48,
+      "center_x": 565927.02,
+      "center_y": 4262505.47,
+      "center_z": 1134.45,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 278.5512724951873,
+      "dip": 86.88094062650578,
+      "dip_direction": 8.551272495187295,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.48593642159256273,
+        "planarity_ratio": 0.3437844685522951,
+        "z_span_m": 4.5499999999999545,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 1.880941,
+      "datamine_dip_direction_error_deg": 0.551272,
+      "angular_error_deg": 1.959665
+    },
+    "relations": []
+  },
+  {
+    "id": "F013",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 116,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565956.47,
+          4262513.45,
+          1119.24
+        ],
+        [
+          565956.9,
+          4262515.09,
+          1120.13
+        ],
+        [
+          565957.33,
+          4262513.46,
+          1120.66
+        ],
+        [
+          565959.94,
+          4262515.13,
+          1119.36
+        ],
+        [
+          565960.32,
+          4262516.63,
+          1120.3
+        ],
+        [
+          565960.82,
+          4262514.41,
+          1120.24
+        ],
+        [
+          565962.02,
+          4262512.94,
+          1119.45
+        ],
+        [
+          565962.34,
+          4262518.08,
+          1120.04
+        ],
+        [
+          565964.25,
+          4262517.37,
+          1120.5
+        ],
+        [
+          565964.29,
+          4262517.19,
+          1120.54
+        ],
+        [
+          565965.32,
+          4262513.39,
+          1118.46
+        ],
+        [
+          565965.62,
+          4262513.46,
+          1119.09
+        ],
+        [
+          565965.55,
+          4262514.86,
+          1120.58
+        ],
+        [
+          565966.36,
+          4262521.8,
+          1120.34
+        ],
+        [
+          565967.82,
+          4262516.06,
+          1120.06
+        ],
+        [
+          565967.88,
+          4262517.79,
+          1120.18
+        ],
+        [
+          565967.77,
+          4262519.11,
+          1119.41
+        ],
+        [
+          565968.71,
+          4262514.15,
+          1118.06
+        ],
+        [
+          565968.44,
+          4262516.48,
+          1120.27
+        ],
+        [
+          565968.57,
+          4262517.09,
+          1120.39
+        ],
+        [
+          565968.76,
+          4262515.8,
+          1119.95
+        ],
+        [
+          565967.72,
+          4262523.38,
+          1121.2
+        ],
+        [
+          565968.76,
+          4262515.92,
+          1119.95
+        ],
+        [
+          565967.9,
+          4262523.11,
+          1121.5
+        ],
+        [
+          565968.04,
+          4262522.84,
+          1121.24
+        ],
+        [
+          565968.5,
+          4262520.03,
+          1119.28
+        ],
+        [
+          565968.82,
+          4262519.74,
+          1119.17
+        ],
+        [
+          565969.32,
+          4262520.6,
+          1121.62
+        ],
+        [
+          565970.0,
+          4262516.34,
+          1119.96
+        ],
+        [
+          565969.3,
+          4262523.64,
+          1121.2
+        ],
+        [
+          565969.9,
+          4262519.89,
+          1120.3
+        ],
+        [
+          565969.58,
+          4262523.33,
+          1121.22
+        ],
+        [
+          565970.33,
+          4262519.99,
+          1121.08
+        ],
+        [
+          565971.01,
+          4262524.12,
+          1120.73
+        ],
+        [
+          565971.71,
+          4262520.2,
+          1119.79
+        ],
+        [
+          565971.83,
+          4262519.63,
+          1119.9
+        ],
+        [
+          565972.25,
+          4262519.69,
+          1120.06
+        ],
+        [
+          565973.2,
+          4262516.8,
+          1119.71
+        ],
+        [
+          565973.0,
+          4262524.35,
+          1121.44
+        ],
+        [
+          565973.67,
+          4262519.96,
+          1120.36
+        ],
+        [
+          565973.42,
+          4262523.02,
+          1121.57
+        ],
+        [
+          565973.69,
+          4262521.08,
+          1120.16
+        ],
+        [
+          565974.19,
+          4262518.16,
+          1120.55
+        ],
+        [
+          565973.76,
+          4262521.42,
+          1119.8
+        ],
+        [
+          565974.41,
+          4262517.1,
+          1120.33
+        ],
+        [
+          565974.35,
+          4262521.15,
+          1120.61
+        ],
+        [
+          565974.52,
+          4262521.26,
+          1119.76
+        ],
+        [
+          565974.85,
+          4262521.87,
+          1121.15
+        ],
+        [
+          565975.23,
+          4262520.41,
+          1120.08
+        ],
+        [
+          565975.54,
+          4262522.0,
+          1120.94
+        ],
+        [
+          565976.4,
+          4262518.41,
+          1120.09
+        ],
+        [
+          565976.55,
+          4262517.57,
+          1118.45
+        ],
+        [
+          565977.26,
+          4262517.42,
+          1119.64
+        ],
+        [
+          565977.38,
+          4262517.53,
+          1119.8
+        ],
+        [
+          565977.18,
+          4262519.08,
+          1120.18
+        ],
+        [
+          565977.53,
+          4262517.03,
+          1118.77
+        ],
+        [
+          565976.71,
+          4262525.66,
+          1121.15
+        ],
+        [
+          565977.12,
+          4262523.71,
+          1121.62
+        ],
+        [
+          565977.54,
+          4262521.85,
+          1119.5
+        ],
+        [
+          565978.05,
+          4262518.72,
+          1120.07
+        ],
+        [
+          565977.89,
+          4262520.73,
+          1120.01
+        ],
+        [
+          565978.89,
+          4262517.2,
+          1119.71
+        ],
+        [
+          565979.15,
+          4262519.73,
+          1120.19
+        ],
+        [
+          565978.37,
+          4262526.33,
+          1120.84
+        ],
+        [
+          565979.94,
+          4262517.31,
+          1119.59
+        ],
+        [
+          565978.92,
+          4262526.2,
+          1119.96
+        ],
+        [
+          565979.42,
+          4262522.69,
+          1120.89
+        ],
+        [
+          565980.28,
+          4262517.52,
+          1118.76
+        ],
+        [
+          565980.06,
+          4262519.85,
+          1119.89
+        ],
+        [
+          565979.37,
+          4262525.2,
+          1121.25
+        ],
+        [
+          565980.34,
+          4262519.04,
+          1120.03
+        ],
+        [
+          565980.51,
+          4262518.07,
+          1119.94
+        ],
+        [
+          565980.62,
+          4262517.57,
+          1119.53
+        ],
+        [
+          565980.69,
+          4262517.37,
+          1119.43
+        ],
+        [
+          565979.92,
+          4262523.37,
+          1121.26
+        ],
+        [
+          565980.51,
+          4262520.43,
+          1119.82
+        ],
+        [
+          565979.97,
+          4262525.06,
+          1121.23
+        ],
+        [
+          565982.19,
+          4262517.6,
+          1119.49
+        ],
+        [
+          565981.74,
+          4262522.38,
+          1120.16
+        ],
+        [
+          565981.64,
+          4262523.52,
+          1121.02
+        ],
+        [
+          565981.81,
+          4262522.28,
+          1120.01
+        ],
+        [
+          565982.08,
+          4262522.07,
+          1119.27
+        ],
+        [
+          565983.02,
+          4262521.06,
+          1119.62
+        ],
+        [
+          565984.04,
+          4262517.87,
+          1119.65
+        ],
+        [
+          565984.11,
+          4262517.91,
+          1119.36
+        ],
+        [
+          565983.6,
+          4262525.2,
+          1120.27
+        ],
+        [
+          565983.77,
+          4262524.34,
+          1120.54
+        ],
+        [
+          565984.08,
+          4262522.88,
+          1119.61
+        ],
+        [
+          565984.29,
+          4262524.97,
+          1120.6
+        ],
+        [
+          565985.57,
+          4262518.13,
+          1120.06
+        ],
+        [
+          565984.85,
+          4262524.86,
+          1120.51
+        ],
+        [
+          565984.8,
+          4262527.38,
+          1120.24
+        ],
+        [
+          565987.48,
+          4262525.71,
+          1120.77
+        ],
+        [
+          565988.0,
+          4262523.07,
+          1120.11
+        ],
+        [
+          565988.74,
+          4262518.42,
+          1119.74
+        ],
+        [
+          565988.34,
+          4262523.31,
+          1119.38
+        ],
+        [
+          565989.31,
+          4262518.97,
+          1119.33
+        ],
+        [
+          565988.76,
+          4262524.96,
+          1121.11
+        ],
+        [
+          565989.74,
+          4262518.54,
+          1119.94
+        ],
+        [
+          565989.94,
+          4262519.13,
+          1120.13
+        ],
+        [
+          565990.17,
+          4262517.71,
+          1119.47
+        ],
+        [
+          565988.7,
+          4262528.51,
+          1120.71
+        ],
+        [
+          565990.12,
+          4262518.51,
+          1120.04
+        ],
+        [
+          565989.06,
+          4262526.48,
+          1121.24
+        ],
+        [
+          565990.52,
+          4262516.98,
+          1118.66
+        ],
+        [
+          565989.77,
+          4262523.01,
+          1120.82
+        ],
+        [
+          565989.91,
+          4262522.09,
+          1119.35
+        ],
+        [
+          565990.78,
+          4262516.65,
+          1117.82
+        ],
+        [
+          565989.98,
+          4262522.63,
+          1120.01
+        ],
+        [
+          565990.18,
+          4262521.67,
+          1119.79
+        ],
+        [
+          565991.08,
+          4262516.88,
+          1118.88
+        ],
+        [
+          565991.02,
+          4262520.1,
+          1120.04
+        ],
+        [
+          565991.06,
+          4262520.51,
+          1120.29
+        ],
+        [
+          565991.52,
+          4262519.52,
+          1120.03
+        ],
+        [
+          565991.89,
+          4262518.37,
+          1119.81
+        ],
+        [
+          565992.16,
+          4262518.04,
+          1119.4
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G13",
+      "datamine_strike": 79.0,
+      "datamine_dip": 10.0,
+      "datamine_dip_direction": 169.0,
+      "field_measurement_text": "G13 79/10",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 116,
+      "min_z": 1117.82,
+      "max_z": 1121.62,
+      "avg_z": 1120.09,
+      "length_2d": 395.79,
+      "length_3d": 418.33,
+      "azimuth": 82.67,
+      "center_x": 565977.25,
+      "center_y": 4262519.98,
+      "center_z": 1120.09,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 77.86222367514472,
+      "dip": 9.975013638137208,
+      "dip_direction": 167.86222367514472,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.33847706400527994,
+        "planarity_ratio": 0.16963066231020485,
+        "z_span_m": 3.7999999999999545,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.024986,
+      "datamine_dip_direction_error_deg": 1.137776,
+      "angular_error_deg": 0.198901
+    },
+    "relations": []
+  },
+  {
+    "id": "F014",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 15,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565955.6,
+          4262511.42,
+          1133.6
+        ],
+        [
+          565956.79,
+          4262511.92,
+          1135.0
+        ],
+        [
+          565956.05,
+          4262515.17,
+          1130.99
+        ],
+        [
+          565957.3,
+          4262514.46,
+          1134.62
+        ],
+        [
+          565956.6,
+          4262515.02,
+          1133.39
+        ],
+        [
+          565957.95,
+          4262515.56,
+          1134.58
+        ],
+        [
+          565957.64,
+          4262515.96,
+          1132.06
+        ],
+        [
+          565958.5,
+          4262516.78,
+          1133.95
+        ],
+        [
+          565958.53,
+          4262516.94,
+          1130.96
+        ],
+        [
+          565959.05,
+          4262516.86,
+          1134.53
+        ],
+        [
+          565959.61,
+          4262516.61,
+          1134.89
+        ],
+        [
+          565959.29,
+          4262517.56,
+          1130.73
+        ],
+        [
+          565959.78,
+          4262518.89,
+          1133.36
+        ],
+        [
+          565963.75,
+          4262521.84,
+          1134.8
+        ],
+        [
+          565963.83,
+          4262522.79,
+          1131.82
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G14",
+      "datamine_strike": 219.0,
+      "datamine_dip": 74.0,
+      "datamine_dip_direction": 309.0,
+      "field_measurement_text": "G14 219/74",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 15,
+      "min_z": 1130.73,
+      "max_z": 1135.0,
+      "avg_z": 1133.29,
+      "length_2d": 19.73,
+      "length_3d": 42.09,
+      "azimuth": 35.9,
+      "center_x": 565958.68,
+      "center_y": 4262516.52,
+      "center_z": 1133.29,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 218.87661950207212,
+      "dip": 73.12713117306792,
+      "dip_direction": 308.8766195020721,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.417944965184463,
+        "planarity_ratio": 0.30878235648736335,
+        "z_span_m": 4.269999999999982,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.872869,
+      "datamine_dip_direction_error_deg": 0.12338,
+      "angular_error_deg": 0.880854
+    },
+    "relations": []
+  },
+  {
+    "id": "F015",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565951.21,
+          4262511.37,
+          1131.36
+        ],
+        [
+          565951.44,
+          4262513.79,
+          1133.01
+        ],
+        [
+          565952.28,
+          4262512.27,
+          1135.06
+        ],
+        [
+          565952.67,
+          4262510.74,
+          1135.26
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G15",
+      "datamine_strike": 171.0,
+      "datamine_dip": 72.0,
+      "datamine_dip_direction": 261.0,
+      "field_measurement_text": "G15 171/72",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.36,
+      "max_z": 1135.26,
+      "avg_z": 1133.67,
+      "length_2d": 5.75,
+      "length_3d": 7.22,
+      "azimuth": 113.34,
+      "center_x": 565951.9,
+      "center_y": 4262512.04,
+      "center_z": 1133.67,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 171.3332681536857,
+      "dip": 71.58979746278955,
+      "dip_direction": 261.3332681536857,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.6412162503338126,
+        "planarity_ratio": 0.03041737848815109,
+        "z_span_m": 3.900000000000091,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.410203,
+      "datamine_dip_direction_error_deg": 0.333268,
+      "angular_error_deg": 0.518162
+    },
+    "relations": []
+  },
+  {
+    "id": "F016",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 10,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565948.14,
+          4262512.46,
+          1135.48
+        ],
+        [
+          565947.51,
+          4262512.9,
+          1134.57
+        ],
+        [
+          565949.32,
+          4262511.89,
+          1135.72
+        ],
+        [
+          565948.13,
+          4262513.06,
+          1132.35
+        ],
+        [
+          565950.98,
+          4262511.36,
+          1135.29
+        ],
+        [
+          565948.33,
+          4262512.9,
+          1131.34
+        ],
+        [
+          565951.44,
+          4262513.79,
+          1133.01
+        ],
+        [
+          565952.75,
+          4262513.41,
+          1134.17
+        ],
+        [
+          565953.35,
+          4262514.2,
+          1130.71
+        ],
+        [
+          565955.3,
+          4262515.03,
+          1131.29
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G16",
+      "datamine_strike": 261.0,
+      "datamine_dip": 69.0,
+      "datamine_dip_direction": 351.0,
+      "field_measurement_text": "G16 261/69",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 10,
+      "min_z": 1130.71,
+      "max_z": 1135.72,
+      "avg_z": 1133.39,
+      "length_2d": 18.6,
+      "length_3d": 27.98,
+      "azimuth": 70.25,
+      "center_x": 565950.53,
+      "center_y": 4262513.1,
+      "center_z": 1133.39,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 261.0411835186684,
+      "dip": 69.77979263616491,
+      "dip_direction": 351.0411835186684,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.5501922842677184,
+        "planarity_ratio": 0.32123605465542376,
+        "z_span_m": 5.009999999999991,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.779793,
+      "datamine_dip_direction_error_deg": 0.041184,
+      "angular_error_deg": 0.780745
+    },
+    "relations": []
+  },
+  {
+    "id": "F017",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565945.08,
+          4262513.38,
+          1131.07
+        ],
+        [
+          565946.98,
+          4262513.77,
+          1134.89
+        ],
+        [
+          565946.58,
+          4262512.94,
+          1135.79
+        ],
+        [
+          565946.48,
+          4262511.5,
+          1136.07
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G17",
+      "datamine_strike": 202.0,
+      "datamine_dip": 69.0,
+      "datamine_dip_direction": 292.0,
+      "field_measurement_text": "G17 202/69",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.07,
+      "max_z": 1136.07,
+      "avg_z": 1134.45,
+      "length_2d": 4.3,
+      "length_3d": 7.04,
+      "azimuth": 143.33,
+      "center_x": 565946.28,
+      "center_y": 4262512.9,
+      "center_z": 1134.45,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 202.24367385036447,
+      "dip": 69.33337894519968,
+      "dip_direction": 292.2436738503645,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.3712867865749039,
+        "planarity_ratio": 0.17943740476348144,
+        "z_span_m": 5.0,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.333379,
+      "datamine_dip_direction_error_deg": 0.243674,
+      "angular_error_deg": 0.403742
+    },
+    "relations": []
+  },
+  {
+    "id": "F018",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 6,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565936.64,
+          4262511.51,
+          1131.1
+        ],
+        [
+          565938.33,
+          4262512.17,
+          1131.82
+        ],
+        [
+          565939.81,
+          4262510.3,
+          1131.23
+        ],
+        [
+          565939.2,
+          4262511.09,
+          1135.18
+        ],
+        [
+          565940.39,
+          4262510.4,
+          1136.48
+        ],
+        [
+          565944.39,
+          4262508.3,
+          1135.1
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G18",
+      "datamine_strike": 118.0,
+      "datamine_dip": 87.0,
+      "datamine_dip_direction": 208.0,
+      "field_measurement_text": "G18 118/87",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 6,
+      "min_z": 1131.1,
+      "max_z": 1136.48,
+      "avg_z": 1133.48,
+      "length_2d": 11.09,
+      "length_3d": 15.1,
+      "azimuth": 112.5,
+      "center_x": 565939.79,
+      "center_y": 4262510.63,
+      "center_z": 1133.48,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 117.97336676851538,
+      "dip": 86.19920389750462,
+      "dip_direction": 207.97336676851538,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.5046111217222724,
+        "planarity_ratio": 0.257288770360842,
+        "z_span_m": 5.380000000000109,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.800796,
+      "datamine_dip_direction_error_deg": 0.026633,
+      "angular_error_deg": 0.801237
+    },
+    "relations": []
+  },
+  {
+    "id": "F019",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 11,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565939.71,
+          4262509.08,
+          1132.08
+        ],
+        [
+          565938.33,
+          4262512.17,
+          1131.82
+        ],
+        [
+          565939.61,
+          4262512.93,
+          1132.21
+        ],
+        [
+          565939.62,
+          4262513.06,
+          1132.25
+        ],
+        [
+          565942.09,
+          4262513.76,
+          1133.77
+        ],
+        [
+          565944.05,
+          4262513.42,
+          1133.77
+        ],
+        [
+          565944.47,
+          4262513.1,
+          1134.71
+        ],
+        [
+          565945.07,
+          4262519.74,
+          1135.01
+        ],
+        [
+          565945.97,
+          4262518.9,
+          1135.69
+        ],
+        [
+          565947.13,
+          4262517.91,
+          1136.58
+        ],
+        [
+          565949.75,
+          4262517.27,
+          1135.46
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G19",
+      "datamine_strike": 158.0,
+      "datamine_dip": 21.0,
+      "datamine_dip_direction": 248.0,
+      "field_measurement_text": "G19 158/21",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 11,
+      "min_z": 1131.82,
+      "max_z": 1136.58,
+      "avg_z": 1133.94,
+      "length_2d": 22.21,
+      "length_3d": 23.89,
+      "azimuth": 50.79,
+      "center_x": 565943.25,
+      "center_y": 4262514.67,
+      "center_z": 1133.94,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 157.32844814758687,
+      "dip": 19.950439934955533,
+      "dip_direction": 247.32844814758687,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.3443961490344416,
+        "planarity_ratio": 0.2858548868545206,
+        "z_span_m": 4.759999999999991,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 1.04956,
+      "datamine_dip_direction_error_deg": 0.671552,
+      "angular_error_deg": 1.075511
+    },
+    "relations": []
+  },
+  {
+    "id": "F020",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565942.34,
+          4262513.17,
+          1131.05
+        ],
+        [
+          565939.11,
+          4262513.82,
+          1132.82
+        ],
+        [
+          565942.09,
+          4262513.76,
+          1133.77
+        ],
+        [
+          565941.05,
+          4262514.25,
+          1135.82
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G20",
+      "datamine_strike": 95.0,
+      "datamine_dip": 79.0,
+      "datamine_dip_direction": 185.0,
+      "field_measurement_text": "G20 95/79",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.05,
+      "max_z": 1135.82,
+      "avg_z": 1133.37,
+      "length_2d": 7.43,
+      "length_3d": 9.22,
+      "azimuth": 309.94,
+      "center_x": 565941.15,
+      "center_y": 4262513.75,
+      "center_z": 1133.37,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 95.01321182123348,
+      "dip": 78.57288041367345,
+      "dip_direction": 185.01321182123348,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.6886932971069555,
+        "planarity_ratio": 0.005463935465825925,
+        "z_span_m": 4.769999999999982,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.42712,
+      "datamine_dip_direction_error_deg": 0.013212,
+      "angular_error_deg": 0.427316
+    },
+    "relations": []
+  },
+  {
+    "id": "F021",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 3,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565953.74,
+          4262516.09,
+          1131.96
+        ],
+        [
+          565953.37,
+          4262516.02,
+          1133.18
+        ],
+        [
+          565954.13,
+          4262515.62,
+          1134.44
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G21",
+      "datamine_strike": 286.0,
+      "datamine_dip": 82.0,
+      "datamine_dip_direction": 16.0,
+      "field_measurement_text": "G21 286/82",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 3,
+      "min_z": 1131.96,
+      "max_z": 1134.44,
+      "avg_z": 1133.19,
+      "length_2d": 1.24,
+      "length_3d": 2.8,
+      "azimuth": 140.31,
+      "center_x": 565953.75,
+      "center_y": 4262515.91,
+      "center_z": 1133.19,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 286.00945956684905,
+      "dip": 82.09812542730695,
+      "dip_direction": 16.00945956684903,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.25800975410299826,
+        "planarity_ratio": 1.017780909028136e-09,
+        "z_span_m": 2.480000000000018,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.098125,
+      "datamine_dip_direction_error_deg": 0.00946,
+      "angular_error_deg": 0.098572
+    },
+    "relations": []
+  },
+  {
+    "id": "F022",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565958.28,
+          4262525.15,
+          1135.49
+        ],
+        [
+          565960.85,
+          4262523.37,
+          1135.53
+        ],
+        [
+          565960.31,
+          4262523.33,
+          1133.74
+        ],
+        [
+          565960.97,
+          4262522.33,
+          1131.71
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G22",
+      "datamine_strike": 125.0,
+      "datamine_dip": 79.0,
+      "datamine_dip_direction": 215.0,
+      "field_measurement_text": "G22 125/79",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.71,
+      "max_z": 1135.53,
+      "avg_z": 1134.12,
+      "length_2d": 4.87,
+      "length_3d": 7.35,
+      "azimuth": 136.35,
+      "center_x": 565960.1,
+      "center_y": 4262523.54,
+      "center_z": 1134.12,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 124.83540342462484,
+      "dip": 78.43277351354867,
+      "dip_direction": 214.83540342462484,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.4658505246346106,
+        "planarity_ratio": 0.012118876006066585,
+        "z_span_m": 3.8199999999999363,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.567226,
+      "datamine_dip_direction_error_deg": 0.164597,
+      "angular_error_deg": 0.589746
+    },
+    "relations": []
+  },
+  {
+    "id": "F023",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 3,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565990.49,
+          4262517.06,
+          1116.02
+        ],
+        [
+          565990.75,
+          4262516.66,
+          1117.68
+        ],
+        [
+          565991.08,
+          4262516.88,
+          1118.88
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G23",
+      "datamine_strike": 196.0,
+      "datamine_dip": 78.0,
+      "datamine_dip_direction": 286.0,
+      "field_measurement_text": "G23 196/78",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 3,
+      "min_z": 1116.02,
+      "max_z": 1118.88,
+      "avg_z": 1117.53,
+      "length_2d": 0.87,
+      "length_3d": 2.99,
+      "azimuth": 106.97,
+      "center_x": 565990.77,
+      "center_y": 4262516.87,
+      "center_z": 1117.53,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 195.5884230725954,
+      "dip": 77.83226030797182,
+      "dip_direction": 285.5884230725954,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.1200217954624425,
+        "planarity_ratio": 5.664529933825832e-10,
+        "z_span_m": 2.8600000000001273,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.16774,
+      "datamine_dip_direction_error_deg": 0.411577,
+      "angular_error_deg": 0.436014
+    },
+    "relations": []
+  },
+  {
+    "id": "F024",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 20,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565978.92,
+          4262526.2,
+          1119.96
+        ],
+        [
+          565979.41,
+          4262526.68,
+          1118.9
+        ],
+        [
+          565982.8,
+          4262526.94,
+          1117.73
+        ],
+        [
+          565982.82,
+          4262525.8,
+          1118.9
+        ],
+        [
+          565982.79,
+          4262525.63,
+          1118.47
+        ],
+        [
+          565983.15,
+          4262525.6,
+          1119.62
+        ],
+        [
+          565983.6,
+          4262525.2,
+          1120.27
+        ],
+        [
+          565983.68,
+          4262525.72,
+          1116.42
+        ],
+        [
+          565983.77,
+          4262524.34,
+          1120.54
+        ],
+        [
+          565987.02,
+          4262526.2,
+          1117.94
+        ],
+        [
+          565987.37,
+          4262524.22,
+          1118.38
+        ],
+        [
+          565988.34,
+          4262523.31,
+          1119.38
+        ],
+        [
+          565989.91,
+          4262522.09,
+          1119.35
+        ],
+        [
+          565990.14,
+          4262522.65,
+          1118.26
+        ],
+        [
+          565990.25,
+          4262522.57,
+          1118.52
+        ],
+        [
+          565990.33,
+          4262522.64,
+          1118.42
+        ],
+        [
+          565990.25,
+          4262522.7,
+          1117.49
+        ],
+        [
+          565990.62,
+          4262522.43,
+          1119.41
+        ],
+        [
+          565990.4,
+          4262522.78,
+          1115.9
+        ],
+        [
+          565991.28,
+          4262523.03,
+          1116.94
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G24",
+      "datamine_strike": 294.0,
+      "datamine_dip": 69.0,
+      "datamine_dip_direction": 24.0,
+      "field_measurement_text": "G24 294/69",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 20,
+      "min_z": 1115.9,
+      "max_z": 1120.54,
+      "avg_z": 1118.54,
+      "length_2d": 20.08,
+      "length_3d": 37.06,
+      "azimuth": 104.38,
+      "center_x": 565986.34,
+      "center_y": 4262524.34,
+      "center_z": 1118.54,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 293.2349301216551,
+      "dip": 68.09684030144076,
+      "dip_direction": 23.23493012165511,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.2813761031300333,
+        "planarity_ratio": 0.4314294607118026,
+        "z_span_m": 4.639999999999873,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.90316,
+      "datamine_dip_direction_error_deg": 0.76507,
+      "angular_error_deg": 1.150098
+    },
+    "relations": []
+  },
+  {
+    "id": "F025",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 5,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565987.84,
+          4262526.33,
+          1130.96
+        ],
+        [
+          565988.09,
+          4262525.85,
+          1131.09
+        ],
+        [
+          565988.76,
+          4262525.43,
+          1133.42
+        ],
+        [
+          565987.59,
+          4262525.83,
+          1134.59
+        ],
+        [
+          565991.47,
+          4262525.49,
+          1132.94
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G25",
+      "datamine_strike": 277.0,
+      "datamine_dip": 82.0,
+      "datamine_dip_direction": 7.0,
+      "field_measurement_text": "G25 277/82",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 5,
+      "min_z": 1130.96,
+      "max_z": 1134.59,
+      "avg_z": 1132.6,
+      "length_2d": 6.46,
+      "length_3d": 8.95,
+      "azimuth": 103.03,
+      "center_x": 565988.75,
+      "center_y": 4262525.79,
+      "center_z": 1132.6,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 277.3215555275354,
+      "dip": 83.17566531322797,
+      "dip_direction": 7.321555527535398,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.8786420069257036,
+        "planarity_ratio": 0.14379552769821233,
+        "z_span_m": 3.6299999999998818,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 1.175665,
+      "datamine_dip_direction_error_deg": 0.321556,
+      "angular_error_deg": 1.218139
+    },
+    "relations": []
+  },
+  {
+    "id": "F026",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 24,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565971.56,
+          4262518.68,
+          1117.15
+        ],
+        [
+          565971.89,
+          4262516.65,
+          1117.98
+        ],
+        [
+          565976.55,
+          4262517.57,
+          1118.45
+        ],
+        [
+          565976.71,
+          4262518.03,
+          1116.18
+        ],
+        [
+          565977.05,
+          4262516.92,
+          1116.14
+        ],
+        [
+          565977.53,
+          4262517.03,
+          1118.77
+        ],
+        [
+          565979.45,
+          4262519.38,
+          1117.14
+        ],
+        [
+          565979.62,
+          4262518.78,
+          1117.18
+        ],
+        [
+          565979.85,
+          4262517.84,
+          1117.27
+        ],
+        [
+          565979.96,
+          4262518.22,
+          1118.01
+        ],
+        [
+          565980.05,
+          4262517.62,
+          1117.73
+        ],
+        [
+          565980.28,
+          4262517.52,
+          1118.76
+        ],
+        [
+          565980.24,
+          4262517.99,
+          1116.57
+        ],
+        [
+          565980.69,
+          4262517.37,
+          1119.43
+        ],
+        [
+          565984.11,
+          4262517.91,
+          1119.36
+        ],
+        [
+          565985.29,
+          4262518.38,
+          1115.57
+        ],
+        [
+          565988.84,
+          4262518.89,
+          1116.72
+        ],
+        [
+          565989.1,
+          4262519.28,
+          1116.78
+        ],
+        [
+          565989.22,
+          4262519.09,
+          1116.38
+        ],
+        [
+          565989.31,
+          4262518.97,
+          1119.33
+        ],
+        [
+          565989.27,
+          4262519.33,
+          1118.23
+        ],
+        [
+          565989.33,
+          4262518.62,
+          1118.08
+        ],
+        [
+          565989.74,
+          4262518.54,
+          1119.94
+        ],
+        [
+          565989.73,
+          4262519.2,
+          1115.58
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G26",
+      "datamine_strike": 265.0,
+      "datamine_dip": 78.0,
+      "datamine_dip_direction": 355.0,
+      "field_measurement_text": "G26 265/78",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 24,
+      "min_z": 1115.57,
+      "max_z": 1119.94,
+      "avg_z": 1117.61,
+      "length_2d": 27.38,
+      "length_3d": 49.27,
+      "azimuth": 88.36,
+      "center_x": 565982.31,
+      "center_y": 4262518.24,
+      "center_z": 1117.61,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 264.63094498838717,
+      "dip": 77.92669165258391,
+      "dip_direction": 354.63094498838717,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.21771776646285979,
+        "planarity_ratio": 0.4328818809754472,
+        "z_span_m": 4.370000000000118,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.073308,
+      "datamine_dip_direction_error_deg": 0.369055,
+      "angular_error_deg": 0.36831
+    },
+    "relations": []
+  },
+  {
+    "id": "F027",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 3,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565979.45,
+          4262519.38,
+          1117.14
+        ],
+        [
+          565979.54,
+          4262520.61,
+          1118.47
+        ],
+        [
+          565980.06,
+          4262519.85,
+          1119.89
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G27",
+      "datamine_strike": 168.0,
+      "datamine_dip": 76.0,
+      "datamine_dip_direction": 258.0,
+      "field_measurement_text": "G27 168/76",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 3,
+      "min_z": 1117.14,
+      "max_z": 1119.89,
+      "avg_z": 1118.5,
+      "length_2d": 2.15,
+      "length_3d": 3.51,
+      "azimuth": 52.39,
+      "center_x": 565979.68,
+      "center_y": 4262519.95,
+      "center_z": 1118.5,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 168.4441301411369,
+      "dip": 75.87971893378368,
+      "dip_direction": 258.4441301411369,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.4104522934512719,
+        "planarity_ratio": 1.259227134918453e-10,
+        "z_span_m": 2.75,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.120281,
+      "datamine_dip_direction_error_deg": 0.44413,
+      "angular_error_deg": 0.4473
+    },
+    "relations": []
+  },
+  {
+    "id": "F028",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 21,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565972.9,
+          4262521.59,
+          1116.15
+        ],
+        [
+          565974.04,
+          4262521.71,
+          1117.24
+        ],
+        [
+          565975.83,
+          4262521.72,
+          1118.43
+        ],
+        [
+          565977.18,
+          4262522.47,
+          1117.13
+        ],
+        [
+          565977.13,
+          4262522.5,
+          1118.3
+        ],
+        [
+          565977.07,
+          4262522.33,
+          1118.87
+        ],
+        [
+          565977.45,
+          4262522.59,
+          1117.25
+        ],
+        [
+          565977.61,
+          4262522.54,
+          1118.28
+        ],
+        [
+          565977.71,
+          4262522.2,
+          1119.44
+        ],
+        [
+          565978.5,
+          4262522.64,
+          1117.77
+        ],
+        [
+          565978.91,
+          4262523.68,
+          1117.4
+        ],
+        [
+          565979.42,
+          4262522.69,
+          1120.89
+        ],
+        [
+          565980.52,
+          4262521.25,
+          1115.98
+        ],
+        [
+          565980.77,
+          4262520.3,
+          1115.57
+        ],
+        [
+          565980.66,
+          4262522.49,
+          1117.46
+        ],
+        [
+          565981.62,
+          4262522.37,
+          1118.91
+        ],
+        [
+          565981.81,
+          4262522.28,
+          1120.01
+        ],
+        [
+          565982.08,
+          4262522.07,
+          1119.27
+        ],
+        [
+          565982.71,
+          4262522.47,
+          1118.15
+        ],
+        [
+          565983.15,
+          4262522.37,
+          1119.04
+        ],
+        [
+          565984.02,
+          4262522.06,
+          1119.62
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G28",
+      "datamine_strike": 92.0,
+      "datamine_dip": 73.0,
+      "datamine_dip_direction": 182.0,
+      "field_measurement_text": "G28 92/73",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 21,
+      "min_z": 1115.57,
+      "max_z": 1120.89,
+      "avg_z": 1118.15,
+      "length_2d": 17.47,
+      "length_3d": 34.51,
+      "azimuth": 87.58,
+      "center_x": 565979.1,
+      "center_y": 4262522.21,
+      "center_z": 1118.15,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 92.25591416913826,
+      "dip": 73.48526062569323,
+      "dip_direction": 182.25591416913826,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.4271222867905305,
+        "planarity_ratio": 0.43717531310619206,
+        "z_span_m": 5.320000000000164,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.485261,
+      "datamine_dip_direction_error_deg": 0.255914,
+      "angular_error_deg": 0.543622
+    },
+    "relations": []
+  },
+  {
+    "id": "F029",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 18,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565963.65,
+          4262517.5,
+          1118.51
+        ],
+        [
+          565964.25,
+          4262517.37,
+          1120.5
+        ],
+        [
+          565968.01,
+          4262520.24,
+          1117.03
+        ],
+        [
+          565968.82,
+          4262519.74,
+          1119.17
+        ],
+        [
+          565971.14,
+          4262521.44,
+          1116.57
+        ],
+        [
+          565971.51,
+          4262520.79,
+          1118.94
+        ],
+        [
+          565971.71,
+          4262520.2,
+          1119.79
+        ],
+        [
+          565973.76,
+          4262521.42,
+          1119.8
+        ],
+        [
+          565973.97,
+          4262521.73,
+          1118.68
+        ],
+        [
+          565974.16,
+          4262521.71,
+          1117.46
+        ],
+        [
+          565974.52,
+          4262521.26,
+          1119.76
+        ],
+        [
+          565975.74,
+          4262521.68,
+          1118.36
+        ],
+        [
+          565975.06,
+          4262523.2,
+          1119.48
+        ],
+        [
+          565975.72,
+          4262522.17,
+          1120.95
+        ],
+        [
+          565977.07,
+          4262522.33,
+          1118.87
+        ],
+        [
+          565976.72,
+          4262522.52,
+          1121.69
+        ],
+        [
+          565977.54,
+          4262521.85,
+          1119.5
+        ],
+        [
+          565977.12,
+          4262523.71,
+          1121.62
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G29",
+      "datamine_strike": 249.0,
+      "datamine_dip": 84.0,
+      "datamine_dip_direction": 339.0,
+      "field_measurement_text": "G29 249/84",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 18,
+      "min_z": 1116.57,
+      "max_z": 1121.69,
+      "avg_z": 1119.26,
+      "length_2d": 22.97,
+      "length_3d": 41.32,
+      "azimuth": 65.25,
+      "center_x": 565972.8,
+      "center_y": 4262521.16,
+      "center_z": 1119.26,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 248.74293932294893,
+      "dip": 83.1423229090321,
+      "dip_direction": 338.7429393229489,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.29804521251077,
+        "planarity_ratio": 0.41800879447672595,
+        "z_span_m": 5.120000000000118,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.857677,
+      "datamine_dip_direction_error_deg": 0.257061,
+      "angular_error_deg": 0.894908
+    },
+    "relations": []
+  },
+  {
+    "id": "F030",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 8,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565966.4,
+          4262513.82,
+          1115.64
+        ],
+        [
+          565968.83,
+          4262515.82,
+          1115.51
+        ],
+        [
+          565968.21,
+          4262516.13,
+          1116.66
+        ],
+        [
+          565968.76,
+          4262515.92,
+          1119.95
+        ],
+        [
+          565971.56,
+          4262518.68,
+          1117.15
+        ],
+        [
+          565972.49,
+          4262521.04,
+          1115.84
+        ],
+        [
+          565975.06,
+          4262523.2,
+          1119.48
+        ],
+        [
+          565975.13,
+          4262525.6,
+          1118.53
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G30",
+      "datamine_strike": 217.0,
+      "datamine_dip": 85.0,
+      "datamine_dip_direction": 307.0,
+      "field_measurement_text": "G30 217/85",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 8,
+      "min_z": 1115.51,
+      "max_z": 1119.95,
+      "avg_z": 1117.35,
+      "length_2d": 16.66,
+      "length_3d": 23.05,
+      "azimuth": 36.54,
+      "center_x": 565970.81,
+      "center_y": 4262518.78,
+      "center_z": 1117.35,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 217.42338832411076,
+      "dip": 85.50648576761802,
+      "dip_direction": 307.42338832411076,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.2932463593067147,
+        "planarity_ratio": 0.3259100805066428,
+        "z_span_m": 4.440000000000055,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.506486,
+      "datamine_dip_direction_error_deg": 0.423388,
+      "angular_error_deg": 0.659209
+    },
+    "relations": []
+  },
+  {
+    "id": "F031",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565962.02,
+          4262512.94,
+          1119.45
+        ],
+        [
+          565962.07,
+          4262512.83,
+          1115.97
+        ],
+        [
+          565965.32,
+          4262513.39,
+          1118.46
+        ],
+        [
+          565968.73,
+          4262514.21,
+          1116.31
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G31",
+      "datamine_strike": 79.0,
+      "datamine_dip": 90.0,
+      "datamine_dip_direction": 169.0,
+      "field_measurement_text": "G31 79/90",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1115.97,
+      "max_z": 1119.45,
+      "avg_z": 1117.55,
+      "length_2d": 6.93,
+      "length_3d": 11.73,
+      "azimuth": 79.28,
+      "center_x": 565964.53,
+      "center_y": 4262513.34,
+      "center_z": 1117.55,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 78.91668822255303,
+      "dip": 89.56955289986252,
+      "dip_direction": 168.91668822255303,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.4689881805621127,
+        "planarity_ratio": 0.05391097417396766,
+        "z_span_m": 3.480000000000018,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.430447,
+      "datamine_dip_direction_error_deg": 0.083312,
+      "angular_error_deg": 0.438435
+    },
+    "relations": []
+  },
+  {
+    "id": "F032",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565963.94,
+          4262516.48,
+          1116.84
+        ],
+        [
+          565964.46,
+          4262514.94,
+          1116.34
+        ],
+        [
+          565963.65,
+          4262517.5,
+          1118.51
+        ],
+        [
+          565964.72,
+          4262514.68,
+          1120.05
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G32",
+      "datamine_strike": 160.0,
+      "datamine_dip": 88.0,
+      "datamine_dip_direction": 250.0,
+      "field_measurement_text": "G32 160/88",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1116.34,
+      "max_z": 1120.05,
+      "avg_z": 1117.93,
+      "length_2d": 7.33,
+      "length_3d": 8.54,
+      "azimuth": 156.57,
+      "center_x": 565964.19,
+      "center_y": 4262515.9,
+      "center_z": 1117.93,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 160.48572699605268,
+      "dip": 87.58318084559605,
+      "dip_direction": 250.48572699605268,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.8010599573165275,
+        "planarity_ratio": 0.0010939441565007285,
+        "z_span_m": 3.7100000000000364,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.416819,
+      "datamine_dip_direction_error_deg": 0.485727,
+      "angular_error_deg": 0.639779
+    },
+    "relations": []
+  },
+  {
+    "id": "F033",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565986.75,
+          4262529.34,
+          1132.52
+        ],
+        [
+          565987.48,
+          4262530.03,
+          1133.89
+        ],
+        [
+          565986.65,
+          4262527.98,
+          1135.03
+        ],
+        [
+          565987.22,
+          4262527.45,
+          1135.4
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G33",
+      "datamine_strike": 204.0,
+      "datamine_dip": 71.0,
+      "datamine_dip_direction": 294.0,
+      "field_measurement_text": "G33 204/71",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1132.52,
+      "max_z": 1135.4,
+      "avg_z": 1134.21,
+      "length_2d": 3.99,
+      "length_3d": 5.05,
+      "azimuth": 166.04,
+      "center_x": 565987.03,
+      "center_y": 4262528.7,
+      "center_z": 1134.21,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 203.616211196706,
+      "dip": 71.2020326326165,
+      "dip_direction": 293.616211196706,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.4018667311837711,
+        "planarity_ratio": 0.358678604252036,
+        "z_span_m": 2.880000000000109,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.202033,
+      "datamine_dip_direction_error_deg": 0.383789,
+      "angular_error_deg": 0.415521
+    },
+    "relations": []
+  },
+  {
+    "id": "F034",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 19,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565971.53,
+          4262526.28,
+          1131.37
+        ],
+        [
+          565971.98,
+          4262526.06,
+          1133.16
+        ],
+        [
+          565971.98,
+          4262527.1,
+          1133.56
+        ],
+        [
+          565973.56,
+          4262526.87,
+          1132.54
+        ],
+        [
+          565978.42,
+          4262527.17,
+          1135.23
+        ],
+        [
+          565978.94,
+          4262527.64,
+          1131.59
+        ],
+        [
+          565981.85,
+          4262527.87,
+          1133.7
+        ],
+        [
+          565982.22,
+          4262528.4,
+          1131.5
+        ],
+        [
+          565982.22,
+          4262528.74,
+          1132.47
+        ],
+        [
+          565982.34,
+          4262528.99,
+          1133.46
+        ],
+        [
+          565982.81,
+          4262528.84,
+          1134.31
+        ],
+        [
+          565982.98,
+          4262529.54,
+          1133.24
+        ],
+        [
+          565984.76,
+          4262529.91,
+          1132.21
+        ],
+        [
+          565986.33,
+          4262529.68,
+          1131.91
+        ],
+        [
+          565986.75,
+          4262529.34,
+          1132.52
+        ],
+        [
+          565987.0,
+          4262528.33,
+          1131.03
+        ],
+        [
+          565986.98,
+          4262529.91,
+          1133.68
+        ],
+        [
+          565990.74,
+          4262531.15,
+          1133.23
+        ],
+        [
+          565990.96,
+          4262530.47,
+          1131.13
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G34",
+      "datamine_strike": 77.0,
+      "datamine_dip": 83.0,
+      "datamine_dip_direction": 167.0,
+      "field_measurement_text": "G34 77/83",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 19,
+      "min_z": 1131.03,
+      "max_z": 1135.23,
+      "avg_z": 1132.73,
+      "length_2d": 25.34,
+      "length_3d": 39.99,
+      "azimuth": 77.83,
+      "center_x": 565981.81,
+      "center_y": 4262528.54,
+      "center_z": 1132.73,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 77.37100018814579,
+      "dip": 83.68923313117182,
+      "dip_direction": 167.37100018814579,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.18340751414540252,
+        "planarity_ratio": 0.45203734718250244,
+        "z_span_m": 4.2000000000000455,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.689233,
+      "datamine_dip_direction_error_deg": 0.371,
+      "angular_error_deg": 0.781558
+    },
+    "relations": []
+  },
+  {
+    "id": "F035",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 4,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565979.96,
+          4262523.52,
+          1131.48
+        ],
+        [
+          565980.89,
+          4262522.95,
+          1133.57
+        ],
+        [
+          565979.99,
+          4262522.97,
+          1134.73
+        ],
+        [
+          565979.51,
+          4262523.35,
+          1134.89
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G35",
+      "datamine_strike": 292.0,
+      "datamine_dip": 83.0,
+      "datamine_dip_direction": 22.0,
+      "field_measurement_text": "G35 292/83",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 4,
+      "min_z": 1131.48,
+      "max_z": 1134.89,
+      "avg_z": 1133.67,
+      "length_2d": 2.6,
+      "length_3d": 4.46,
+      "azimuth": 249.3,
+      "center_x": 565980.09,
+      "center_y": 4262523.2,
+      "center_z": 1133.67,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 291.4879144826509,
+      "dip": 82.99663021776486,
+      "dip_direction": 21.487914482650947,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.3810540394545242,
+        "planarity_ratio": 0.14399380998578645,
+        "z_span_m": 3.410000000000082,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.00337,
+      "datamine_dip_direction_error_deg": 0.512086,
+      "angular_error_deg": 0.508278
+    },
+    "relations": []
+  },
+  {
+    "id": "F036",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 9,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565970.05,
+          4262519.52,
+          1133.8
+        ],
+        [
+          565970.05,
+          4262519.67,
+          1133.47
+        ],
+        [
+          565971.59,
+          4262520.34,
+          1132.69
+        ],
+        [
+          565972.23,
+          4262520.28,
+          1133.15
+        ],
+        [
+          565975.79,
+          4262522.39,
+          1135.32
+        ],
+        [
+          565976.3,
+          4262521.81,
+          1134.09
+        ],
+        [
+          565976.98,
+          4262522.35,
+          1131.46
+        ],
+        [
+          565977.27,
+          4262522.05,
+          1134.04
+        ],
+        [
+          565979.71,
+          4262523.05,
+          1134.33
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G36",
+      "datamine_strike": 70.0,
+      "datamine_dip": 88.0,
+      "datamine_dip_direction": 160.0,
+      "field_measurement_text": "G36 70/88",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 9,
+      "min_z": 1131.46,
+      "max_z": 1135.32,
+      "avg_z": 1133.59,
+      "length_2d": 11.31,
+      "length_3d": 17.17,
+      "azimuth": 69.93,
+      "center_x": 565974.44,
+      "center_y": 4262521.27,
+      "center_z": 1133.59,
+      "quality_level": 3,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 69.87761126846155,
+      "dip": 87.56652460665123,
+      "dip_direction": 159.87761126846155,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.28496250800159073,
+        "planarity_ratio": 0.23390361807368337,
+        "z_span_m": 3.8599999999999,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.433475,
+      "datamine_dip_direction_error_deg": 0.122389,
+      "angular_error_deg": 0.450397
+    },
+    "relations": []
+  },
+  {
+    "id": "F037",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 3,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565987.02,
+          4262526.2,
+          1117.94
+        ],
+        [
+          565987.25,
+          4262528.02,
+          1119.18
+        ],
+        [
+          565988.7,
+          4262528.51,
+          1120.71
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G37",
+      "datamine_strike": 147.0,
+      "datamine_dip": 46.0,
+      "datamine_dip_direction": 237.0,
+      "field_measurement_text": "G37 147/46",
+      "match_method": "distance",
+      "match_distance_m": 0.0,
+      "vertex_count": 3,
+      "min_z": 1117.94,
+      "max_z": 1120.71,
+      "avg_z": 1119.28,
+      "length_2d": 3.37,
+      "length_3d": 4.38,
+      "azimuth": 36.03,
+      "center_x": 565987.66,
+      "center_y": 4262527.58,
+      "center_z": 1119.28,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 146.40539290875552,
+      "dip": 45.972284848078196,
+      "dip_direction": 236.40539290875552,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.265104045234452,
+        "planarity_ratio": 3.4063678389349024e-10,
+        "z_span_m": 2.769999999999982,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.027715,
+      "datamine_dip_direction_error_deg": 0.594607,
+      "angular_error_deg": 0.428521
+    },
+    "relations": []
+  },
+  {
+    "id": "F038",
+    "type": "Fault",
+    "layer": "FAY_HAT",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 3,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565966.46,
+          4262523.6,
+          1119.75
+        ],
+        [
+          565967.72,
+          4262523.38,
+          1121.2
+        ],
+        [
+          565969.88,
+          4262524.59,
+          1118.4
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": false,
+      "field_code": "G38",
+      "datamine_strike": 260.0,
+      "datamine_dip": 74.0,
+      "datamine_dip_direction": 350.0,
+      "field_measurement_text": "G38 260/74",
+      "match_method": "distance_plus_sequence_tiebreak",
+      "match_distance_m": 0.0,
+      "vertex_count": 3,
+      "min_z": 1118.4,
+      "max_z": 1121.2,
+      "avg_z": 1119.78,
+      "length_2d": 3.75,
+      "length_3d": 5.67,
+      "azimuth": 73.86,
+      "center_x": 565968.02,
+      "center_y": 4262523.86,
+      "center_z": 1119.78,
+      "quality_level": 2,
+      "correlation_ready": true,
+      "orientation_status": "computed_unvalidated",
+      "strike": 260.29928656145114,
+      "dip": 73.5124675865121,
+      "dip_direction": 350.29928656145114,
+      "orientation_quality": {
+        "normal_stability_ratio": 0.4586575772231609,
+        "planarity_ratio": 7.977374883383358e-12,
+        "z_span_m": 2.7999999999999545,
+        "near_horizontal": false,
+        "ground_truth_validated": false
+      },
+      "field_comparison_status": "compared",
+      "datamine_dip_error_deg": 0.487532,
+      "datamine_dip_direction_error_deg": 0.299287,
+      "angular_error_deg": 0.565907
+    },
+    "relations": []
+  },
+  {
+    "id": "F039",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565928.42,
+          4262508.21,
+          1135.76
+        ],
+        [
+          565931.42,
+          4262509.9,
+          1135.78
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1135.76,
+      "max_z": 1135.78,
+      "avg_z": 1135.77,
+      "length_2d": 3.44,
+      "length_3d": 3.44,
+      "azimuth": 60.61,
+      "center_x": 565929.92,
+      "center_y": 4262509.05,
+      "center_z": 1135.77,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F040",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565927.04,
+          4262509.0,
+          1131.73
+        ],
+        [
+          565923.4,
+          4262506.9,
+          1132.99
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.73,
+      "max_z": 1132.99,
+      "avg_z": 1132.36,
+      "length_2d": 4.2,
+      "length_3d": 4.39,
+      "azimuth": 240.02,
+      "center_x": 565925.22,
+      "center_y": 4262507.95,
+      "center_z": 1132.36,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F041",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565957.33,
+          4262513.46,
+          1120.66
+        ],
+        [
+          565956.79,
+          4262513.45,
+          1116.88
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1116.88,
+      "max_z": 1120.66,
+      "avg_z": 1118.77,
+      "length_2d": 0.54,
+      "length_3d": 3.82,
+      "azimuth": 268.94,
+      "center_x": 565957.06,
+      "center_y": 4262513.46,
+      "center_z": 1118.77,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F042",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565955.6,
+          4262511.42,
+          1133.6
+        ],
+        [
+          565956.17,
+          4262511.31,
+          1131.7
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.7,
+      "max_z": 1133.6,
+      "avg_z": 1132.65,
+      "length_2d": 0.58,
+      "length_3d": 1.99,
+      "azimuth": 100.92,
+      "center_x": 565955.89,
+      "center_y": 4262511.37,
+      "center_z": 1132.65,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F043",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565947.71,
+          4262508.59,
+          1135.29
+        ],
+        [
+          565946.48,
+          4262511.5,
+          1136.07
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1135.29,
+      "max_z": 1136.07,
+      "avg_z": 1135.68,
+      "length_2d": 3.16,
+      "length_3d": 3.25,
+      "azimuth": 337.09,
+      "center_x": 565947.09,
+      "center_y": 4262510.04,
+      "center_z": 1135.68,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F044",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565957.22,
+          4262519.25,
+          1134.23
+        ],
+        [
+          565957.35,
+          4262519.41,
+          1131.19
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.19,
+      "max_z": 1134.23,
+      "avg_z": 1132.71,
+      "length_2d": 0.21,
+      "length_3d": 3.05,
+      "azimuth": 39.09,
+      "center_x": 565957.28,
+      "center_y": 4262519.33,
+      "center_z": 1132.71,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F045",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565955.68,
+          4262520.62,
+          1133.68
+        ],
+        [
+          565954.55,
+          4262520.4,
+          1131.01
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.01,
+      "max_z": 1133.68,
+      "avg_z": 1132.35,
+      "length_2d": 1.15,
+      "length_3d": 2.91,
+      "azimuth": 258.98,
+      "center_x": 565955.11,
+      "center_y": 4262520.51,
+      "center_z": 1132.35,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F046",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565945.19,
+          4262515.8,
+          1134.96
+        ],
+        [
+          565945.59,
+          4262517.16,
+          1131.14
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.14,
+      "max_z": 1134.96,
+      "avg_z": 1133.05,
+      "length_2d": 1.42,
+      "length_3d": 4.07,
+      "azimuth": 16.39,
+      "center_x": 565945.39,
+      "center_y": 4262516.48,
+      "center_z": 1133.05,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F047",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565945.2,
+          4262519.84,
+          1133.17
+        ],
+        [
+          565945.07,
+          4262519.74,
+          1135.01
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1133.17,
+      "max_z": 1135.01,
+      "avg_z": 1134.09,
+      "length_2d": 0.16,
+      "length_3d": 1.85,
+      "azimuth": 232.43,
+      "center_x": 565945.14,
+      "center_y": 4262519.79,
+      "center_z": 1134.09,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F048",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565982.71,
+          4262522.47,
+          1118.15
+        ],
+        [
+          565981.95,
+          4262522.61,
+          1115.98
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1115.98,
+      "max_z": 1118.15,
+      "avg_z": 1117.07,
+      "length_2d": 0.77,
+      "length_3d": 2.3,
+      "azimuth": 280.44,
+      "center_x": 565982.33,
+      "center_y": 4262522.54,
+      "center_z": 1117.07,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F049",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565967.25,
+          4262518.32,
+          1118.32
+        ],
+        [
+          565968.57,
+          4262517.09,
+          1120.39
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1118.32,
+      "max_z": 1120.39,
+      "avg_z": 1119.36,
+      "length_2d": 1.8,
+      "length_3d": 2.75,
+      "azimuth": 132.98,
+      "center_x": 565967.91,
+      "center_y": 4262517.71,
+      "center_z": 1119.36,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F050",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565962.07,
+          4262512.83,
+          1115.97
+        ],
+        [
+          565968.21,
+          4262516.13,
+          1116.66
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1115.97,
+      "max_z": 1116.66,
+      "avg_z": 1116.32,
+      "length_2d": 6.97,
+      "length_3d": 7.0,
+      "azimuth": 61.74,
+      "center_x": 565965.14,
+      "center_y": 4262514.48,
+      "center_z": 1116.32,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F051",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565981.97,
+          4262526.43,
+          1134.51
+        ],
+        [
+          565981.85,
+          4262527.87,
+          1133.7
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1133.7,
+      "max_z": 1134.51,
+      "avg_z": 1134.11,
+      "length_2d": 1.44,
+      "length_3d": 1.66,
+      "azimuth": 355.24,
+      "center_x": 565981.91,
+      "center_y": 4262527.15,
+      "center_z": 1134.11,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F052",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565978.38,
+          4262525.92,
+          1135.35
+        ],
+        [
+          565979.15,
+          4262526.74,
+          1131.39
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.39,
+      "max_z": 1135.35,
+      "avg_z": 1133.37,
+      "length_2d": 1.12,
+      "length_3d": 4.12,
+      "azimuth": 43.2,
+      "center_x": 565978.77,
+      "center_y": 4262526.33,
+      "center_z": 1133.37,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F053",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565972.94,
+          4262525.71,
+          1135.07
+        ],
+        [
+          565971.98,
+          4262526.06,
+          1133.16
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1133.16,
+      "max_z": 1135.07,
+      "avg_z": 1134.12,
+      "length_2d": 1.02,
+      "length_3d": 2.17,
+      "azimuth": 290.03,
+      "center_x": 565972.46,
+      "center_y": 4262525.88,
+      "center_z": 1134.12,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F054",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565968.78,
+          4262523.85,
+          1134.72
+        ],
+        [
+          565968.01,
+          4262524.61,
+          1131.29
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.29,
+      "max_z": 1134.72,
+      "avg_z": 1133.01,
+      "length_2d": 1.08,
+      "length_3d": 3.6,
+      "azimuth": 314.63,
+      "center_x": 565968.4,
+      "center_y": 4262524.23,
+      "center_z": 1133.01,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  },
+  {
+    "id": "F055",
+    "type": "Fault",
+    "layer": "FAY_TEKIL",
+    "source_file": "fay_gruplu.dxf",
+    "vertex_count": 2,
+    "geometry": {
+      "type": "POLYLINE",
+      "points": [
+        [
+          565962.77,
+          4262523.99,
+          1135.85
+        ],
+        [
+          565963.21,
+          4262525.79,
+          1131.68
+        ]
+      ],
+      "z_source": "vertex_coordinate"
+    },
+    "spatial_reference": {
+      "crs": "ITRF96 / TM30",
+      "horizontal_units": "m",
+      "vertical_units": "m",
+      "elevation_reference": "sea level (specific datum unspecified)",
+      "sources_share_reference": true,
+      "axes": {
+        "x": "easting",
+        "y": "northing",
+        "z": "elevation",
+        "positive_x": "east",
+        "positive_y": "north",
+        "positive_z": "up"
+      }
+    },
+    "attributes": {
+      "is_single_trace": true,
+      "vertex_count": 2,
+      "min_z": 1131.68,
+      "max_z": 1135.85,
+      "avg_z": 1133.76,
+      "length_2d": 1.85,
+      "length_3d": 4.56,
+      "azimuth": 13.74,
+      "center_x": 565962.99,
+      "center_y": 4262524.89,
+      "center_z": 1133.76,
+      "quality_level": 1,
+      "correlation_ready": false,
+      "orientation_status": "not_computed",
+      "orientation_reason": "requires_at_least_three_points"
+    },
+    "relations": []
+  }
+]

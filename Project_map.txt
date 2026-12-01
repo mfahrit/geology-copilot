@@ -1,0 +1,16 @@
+PROJE: GEOLOGY COPILOT (V0.6)
+DURUM: V0.5 Tamamlandı | V0.6 Aşama 1-2 Tamamlandı | Aşama 3-4 Aktif
+
+ÇALIŞAN MODÜLLER (BOZMA):
+- backend/dxf/importer.py -> POLYLINE + FAY_ETIKET (Datamine Strike/Dip) + FAY_TEKIL ayrimi
+- backend/analysis/plane_analysis.py -> 3B SVD duzlem normali (0.577 deg medyan dogruluk)
+- backend/analysis/fault_correlation.py -> 38 ana fay, 703 aday, 49 yuksek oncelikli devam adayi
+- backend/database/database.py -> SQLite kalici kayit ve jeolog onay/ret API
+- backend/agents/ -> Deterministik fault_agent, contact_agent, chief_geologist
+- backend/server.py & frontend/ -> Cevrimdisi Plotly 3B QA arayuzu (127.0.0.1:8080)
+- dist_portable/ -> Kısıtlı şirket bilgisayarı için taşınabilir Python paketi
+
+SIRADAKİ V0.6 GÖREVLERİ:
+1. geological_relations.py & fault_correlation.py -> Önce aynı kotta devam eden, sonra alt-üst katta devam eden yapıları bağla; uzak yerleri jeoloğa bırak.
+2. frontend/js/app.js -> Arayüzde "Aynı Kat Devam (1. Sıra)" ve "Katlar Arası Devam (2. Sıra)" filtre rozetlerini göster.
+3. dist_portable/ -> V0.6 tamamlanınca taşınabilir paketi son kez güncelle.

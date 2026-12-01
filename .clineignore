@@ -1,0 +1,6 @@
+*.zip
+*.7z
+data/*.sqlite3
+data/raw/*
+data/processed/*
+frontend/js/vendor/*
