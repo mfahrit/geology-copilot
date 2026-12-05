@@ -302,3 +302,131 @@ def generate_fault_candidates(faults: List[Fault]) -> List[Dict[str, Any]]:
             candidate["fault_b"],
         ),
     )
+
+
+def _fault_id(value: Any, field_name: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{field_name} must be a non-empty string.")
+    return value
+
+
+def _pair_key(first_id: str, second_id: str) -> Tuple[str, str]:
+    if first_id == second_id:
+        raise ValueError("Correlation pair endpoints must be different faults.")
+    if first_id < second_id:
+        return (first_id, second_id)
+    return (second_id, first_id)
+
+
+def _labelled_continuation_map(
+    labelled_pairs: List[Dict[str, Any]],
+) -> Dict[Tuple[str, str], bool]:
+    if not isinstance(labelled_pairs, list):
+        raise ValueError("Labelled correlation pairs must be a list.")
+    labels: Dict[Tuple[str, str], bool] = {}
+    for pair in labelled_pairs:
+        if not isinstance(pair, dict):
+            raise ValueError("Each labelled correlation pair must be an object.")
+        continuation = pair.get("is_continuation")
+        if not isinstance(continuation, bool):
+            raise ValueError("Labelled pair is_continuation must be a boolean.")
+        key = _pair_key(
+            _fault_id(pair.get("fault_a"), "fault_a"),
+            _fault_id(pair.get("fault_b"), "fault_b"),
+        )
+        if key in labels and labels[key] is not continuation:
+            raise ValueError("Conflicting labels for the same fault pair.")
+        labels[key] = continuation
+    return labels
+
+
+def _candidate_prediction_map(
+    candidates: List[Dict[str, Any]],
+) -> Dict[Tuple[str, str], bool]:
+    predictions: Dict[Tuple[str, str], bool] = {}
+    for candidate in candidates:
+        if not isinstance(candidate, dict):
+            raise ValueError("Each fault candidate must be an object.")
+        key = _pair_key(
+            _fault_id(candidate.get("fault_a"), "fault_a"),
+            _fault_id(candidate.get("fault_b"), "fault_b"),
+        )
+        if key in predictions:
+            raise ValueError("Duplicate fault candidate pair.")
+        predictions[key] = is_high_priority_tier(
+            str(candidate.get("priority_tier", ""))
+        )
+    return predictions
+
+
+def _score_labelled_pairs(
+    labels: Dict[Tuple[str, str], bool],
+    predictions: Dict[Tuple[str, str], bool],
+) -> Tuple[Dict[str, int], List[Dict[str, str]], List[Dict[str, str]]]:
+    counts = {
+        "true_positive_count": 0,
+        "false_positive_count": 0,
+        "false_negative_count": 0,
+        "true_negative_count": 0,
+    }
+    false_matches: List[Dict[str, str]] = []
+    missed: List[Dict[str, str]] = []
+    for key, is_continuation in labels.items():
+        if key not in predictions:
+            raise ValueError("Labelled pair is not present in the candidate set.")
+        predicted = predictions[key]
+        pair = {"fault_a": key[0], "fault_b": key[1]}
+        if predicted and is_continuation:
+            counts["true_positive_count"] += 1
+        elif predicted and not is_continuation:
+            counts["false_positive_count"] += 1
+            false_matches.append(pair)
+        elif is_continuation:
+            counts["false_negative_count"] += 1
+            missed.append(pair)
+        else:
+            counts["true_negative_count"] += 1
+    return counts, false_matches, missed
+
+
+def _ratio(numerator: int, denominator: int) -> Optional[float]:
+    if denominator == 0:
+        return None
+    return numerator / denominator
+
+
+def measure_correlation_validation(
+    candidates: List[Dict[str, Any]],
+    labelled_pairs: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Score Priority 1/2 predictions against geologist continuation labels.
+
+    A predicted match is Priority 1 or Priority 2. Distant pairs stay
+    predicted non-matches. This does not create relations or retune thresholds.
+    """
+    labels = _labelled_continuation_map(labelled_pairs)
+    predictions = _candidate_prediction_map(candidates)
+    counts, false_matches, missed = _score_labelled_pairs(labels, predictions)
+    predicted_positive = (
+        counts["true_positive_count"] + counts["false_positive_count"]
+    )
+    labelled_positive = (
+        counts["true_positive_count"] + counts["false_negative_count"]
+    )
+    return {
+        **counts,
+        "labelled_validation_pair_count": len(labels),
+        "false_matches": false_matches,
+        "missed_continuations": missed,
+        "precision": _ratio(counts["true_positive_count"], predicted_positive),
+        "recall": _ratio(counts["true_positive_count"], labelled_positive),
+        "thresholds_m_or_deg": {
+            "same_level_max_abs_dz_m": _SAME_LEVEL_MAX_Z_DIFF_M,
+            "same_level_max_nearest_m": _SAME_LEVEL_MAX_NEAREST_DISTANCE_M,
+            "cross_level_max_plane_m": _CROSS_LEVEL_MAX_PLANE_DISTANCE_M,
+            "max_strike_difference_deg": _MAX_STRIKE_DIFFERENCE_DEG,
+            "max_dip_difference_deg": _MAX_DIP_DIFFERENCE_DEG,
+        },
+        "threshold_calibration": "unchanged_pending_field_review",
+        "automatic_relation": False,
+    }

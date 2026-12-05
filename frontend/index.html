@@ -17,9 +17,10 @@
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
   </header>
 
-  <nav class="tabs" aria-label="Rapor görünümleri">
+  <nav class="tabs" aria-label="Ana modüller">
     <button class="tab-button active" type="button" data-tab="review-view" aria-selected="true">3B İnceleme</button>
     <button class="tab-button" type="button" data-tab="report-view" aria-selected="false">Chief Geologist Raporu</button>
+    <button class="tab-button" type="button" data-tab="raster-view" aria-selected="false">Raster</button>
   </nav>
 
   <main>
@@ -167,6 +168,10 @@
           <button id="load-report-claims" class="secondary-button" type="button" hidden>Daha fazla kanıt göster</button>
         </section>
       </div>
+    </section>
+
+    <section id="raster-view" class="tab-panel raster-panel" aria-label="Ayna haritası raster modülü" hidden>
+      <iframe id="raster-frame" class="raster-frame" title="Ayna haritası raster modülü" data-src="/raster/index.html"></iframe>
     </section>
   </main>
 

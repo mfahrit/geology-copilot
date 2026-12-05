@@ -11,6 +11,7 @@ from backend.analysis.fault_correlation import (
     PRIORITY_LEAVE_TO_GEOLOGIST,
     compare_faults,
     generate_fault_candidates,
+    measure_correlation_validation,
 )
 from backend.config import SPATIAL_REFERENCE
 from backend.dxf.export_json import export_faults
@@ -269,6 +270,91 @@ class FaultCorrelationTests(unittest.TestCase):
                 spatial_reference=SPATIAL_REFERENCE,
             )
         )
+
+
+class CorrelationValidationTests(unittest.TestCase):
+    def test_measures_precision_recall_and_false_matches(self):
+        candidates = [
+            {
+                "fault_a": "F002",
+                "fault_b": "F001",
+                "priority_tier": PRIORITY_1_SAME_LEVEL,
+                "automatic_relation": False,
+            },
+            {
+                "fault_a": "F003",
+                "fault_b": "F004",
+                "priority_tier": PRIORITY_2_CROSS_LEVEL,
+                "automatic_relation": False,
+            },
+            {
+                "fault_a": "F005",
+                "fault_b": "F006",
+                "priority_tier": PRIORITY_LEAVE_TO_GEOLOGIST,
+                "automatic_relation": False,
+            },
+            {
+                "fault_a": "F007",
+                "fault_b": "F008",
+                "priority_tier": PRIORITY_LEAVE_TO_GEOLOGIST,
+                "automatic_relation": False,
+            },
+        ]
+        labels = [
+            {"fault_a": "F001", "fault_b": "F002", "is_continuation": True},
+            {"fault_a": "F004", "fault_b": "F003", "is_continuation": False},
+            {"fault_a": "F005", "fault_b": "F006", "is_continuation": True},
+            {"fault_a": "F008", "fault_b": "F007", "is_continuation": False},
+        ]
+
+        metrics = measure_correlation_validation(candidates, labels)
+
+        self.assertEqual(metrics["precision"], 0.5)
+        self.assertEqual(metrics["recall"], 0.5)
+        self.assertEqual(metrics["true_positive_count"], 1)
+        self.assertEqual(metrics["false_positive_count"], 1)
+        self.assertEqual(metrics["false_negative_count"], 1)
+        self.assertEqual(metrics["true_negative_count"], 1)
+        self.assertEqual(
+            metrics["false_matches"],
+            [{"fault_a": "F003", "fault_b": "F004"}],
+        )
+        self.assertEqual(
+            metrics["missed_continuations"],
+            [{"fault_a": "F005", "fault_b": "F006"}],
+        )
+        self.assertFalse(metrics["automatic_relation"])
+        self.assertEqual(
+            metrics["threshold_calibration"],
+            "unchanged_pending_field_review",
+        )
+        self.assertEqual(
+            metrics["thresholds_m_or_deg"]["same_level_max_nearest_m"],
+            10.0,
+        )
+        for candidate in candidates:
+            self.assertFalse(candidate["automatic_relation"])
+
+    def test_empty_labels_do_not_invent_scores(self):
+        metrics = measure_correlation_validation([], [])
+
+        self.assertEqual(metrics["labelled_validation_pair_count"], 0)
+        self.assertIsNone(metrics["precision"])
+        self.assertIsNone(metrics["recall"])
+        self.assertEqual(metrics["false_matches"], [])
+
+    def test_rejects_label_missing_from_candidates(self):
+        with self.assertRaisesRegex(ValueError, "not present"):
+            measure_correlation_validation(
+                [],
+                [
+                    {
+                        "fault_a": "F001",
+                        "fault_b": "F002",
+                        "is_continuation": True,
+                    }
+                ],
+            )
 
 
 if __name__ == "__main__":

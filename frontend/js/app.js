@@ -20,6 +20,9 @@
     reportLimit: REPORT_PAGE_SIZE,
     savingReview: false,
     savingContact: false,
+    modelMeshes: null,
+    showModelMeshes: false,
+    buildingModel: false,
   };
   const element = (id) => document.getElementById(id);
   const scene = element("scene");
@@ -282,6 +285,86 @@
     return traces;
   }
 
+  function modelSurfaceTraces() {
+    if (!state.showModelMeshes || !state.modelMeshes) {
+      return [];
+    }
+    return (state.modelMeshes.meshes || []).map((mesh) => ({
+      type: "mesh3d",
+      x: mesh.x,
+      y: mesh.y,
+      z: mesh.z,
+      i: mesh.i,
+      j: mesh.j,
+      k: mesh.k,
+      name: `${mesh.kind === "fault" ? "Fay yüzeyi" : "Kontak yüzeyi"} ${mesh.feature_name}`,
+      legendgroup: "model-surface",
+      color: mesh.kind === "fault" ? COLORS.main : COLORS.contact,
+      opacity: 0.45,
+      flatshading: true,
+      hoverinfo: "name",
+    }));
+  }
+
+  function sceneRoi() {
+    const level = element("level-slicer").value;
+    if (level === "all") {
+      return null;
+    }
+    const points = features().flatMap((feature) => feature.geometry?.points || []);
+    if (!points.length) {
+      return null;
+    }
+    const xs = points.map((point) => point[0]);
+    const ys = points.map((point) => point[1]);
+    const zs = points.map((point) => point[2]);
+    let zmin = Math.min(...zs);
+    let zmax = Math.max(...zs);
+    if (level === "lower") {
+      zmax = Math.min(zmax, LEVEL_BOUNDARY_M);
+    } else {
+      zmin = Math.max(zmin, LEVEL_BOUNDARY_M);
+    }
+    if (zmin > zmax) {
+      return null;
+    }
+    return [Math.min(...xs), Math.min(...ys), zmin, Math.max(...xs), Math.max(...ys), zmax];
+  }
+
+  async function buildModelSurfaces() {
+    if (state.buildingModel) {
+      return;
+    }
+    state.buildingModel = true;
+    const button = element("build-model");
+    if (button) {
+      button.disabled = true;
+    }
+    setStatus("3B yüzeyler üretiliyor…");
+    try {
+      const roi = sceneRoi();
+      const summary = await requestJson("/api/model/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(roi ? { roi_bbox: roi } : {}),
+      });
+      state.modelMeshes = await requestJson("/api/model/meshes");
+      state.showModelMeshes = true;
+      await renderScene();
+      setStatus(
+        `3B yüzeyler hazır: ${summary.mesh_count} mesh · ` +
+        `${summary.intersection_count} fay–kontak kesişimi.`,
+      );
+    } catch (error) {
+      setStatus(`3B yüzeyler üretilemedi: ${error.message}`, true);
+    } finally {
+      state.buildingModel = false;
+      if (button) {
+        button.disabled = false;
+      }
+    }
+  }
+
   function sceneLayout() {
     return {
       autosize: true,
@@ -354,6 +437,7 @@
       );
     });
     traces.push(...selectionTraces(selected));
+    traces.push(...modelSurfaceTraces());
 
     try {
       await window.Plotly.react(scene, traces, sceneLayout(), {
@@ -882,6 +966,7 @@
       ["Belirsiz", summary.uncertain_candidate_count],
       ["İncelenen aday", summary.reviewed_candidate_count],
       ["PCA–saha karşılaştırması", summary.field_orientation_comparison_count],
+      ["3B fay–kontak kesişimi", summary.implicit_fault_contact_intersection_count],
     ].forEach(([label, value]) => addSummaryCard(cards, label, value ?? 0));
 
     const validation = element("validation-summary");
@@ -1016,6 +1101,12 @@
     if (tabId === "review-view" && window.Plotly) {
       window.Plotly.Plots.resize(scene);
     }
+    if (tabId === "raster-view") {
+      const frame = element("raster-frame");
+      if (!frame.getAttribute("src")) {
+        frame.src = frame.dataset.src;
+      }
+    }
   }
 
   function wireControls() {
@@ -1071,6 +1162,16 @@
         "scene.zaxis.autorange": true,
       });
     });
+    const cameraButton = element("reset-camera");
+    if (cameraButton && !element("build-model")) {
+      const buildButton = document.createElement("button");
+      buildButton.id = "build-model";
+      buildButton.type = "button";
+      buildButton.className = "secondary-button";
+      buildButton.textContent = "3B Yüzeyleri Üret / Göster";
+      cameraButton.insertAdjacentElement("beforebegin", buildButton);
+      buildButton.addEventListener("click", buildModelSurfaces);
+    }
     window.addEventListener("resize", () => {
       if (window.Plotly) {
         window.Plotly.Plots.resize(scene);

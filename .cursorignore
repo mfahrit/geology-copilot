@@ -1,0 +1,8 @@
+.venv/
+dist_portable/
+python-3.12.8-embed-amd64.zip
+data/*.sqlite3
+data/*.dxf
+frontend/js/vendor/
+*.pyc
+__pycache__/

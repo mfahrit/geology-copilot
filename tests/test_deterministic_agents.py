@@ -177,6 +177,33 @@ class DeterministicAgentTests(unittest.TestCase):
             0,
         )
 
+    def test_chief_report_scores_supplied_correlation_labels(self):
+        data = project_data()
+        data["labelled_correlation_pairs"] = [
+            {
+                "fault_a": "F002",
+                "fault_b": "F001",
+                "is_continuation": True,
+            }
+        ]
+
+        report = build_chief_geologist_report(data)
+        correlation_limit = next(
+            claim
+            for claim in report["claims"]
+            if claim["claim_type"] == "correlation_validation_limitation"
+        )
+
+        self.assertEqual(correlation_limit["status"], "measured_not_calibrated")
+        self.assertEqual(correlation_limit["metrics"]["precision"], 1.0)
+        self.assertEqual(correlation_limit["metrics"]["recall"], 1.0)
+        self.assertEqual(correlation_limit["metrics"]["false_matches"], [])
+        self.assertEqual(
+            correlation_limit["metrics"]["threshold_calibration"],
+            "unchanged_pending_field_review",
+        )
+        self.assertFalse(data["fault_candidates"][0]["automatic_relation"])
+
     def test_rejects_candidate_referencing_unknown_feature(self):
         data = project_data()
         data["fault_candidates"][0]["fault_b"] = "F999"

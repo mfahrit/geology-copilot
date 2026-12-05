@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETİKROM Faz-1 v0.6 OCR</title>
+<style>
+:root{--bg:#eceae4;--card:#fbfaf7;--fg:#22262b;--mut:#6a717b;--bd:#c9c6bc;--ac:#2f6f4f;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1e22;--card:#252a30;--fg:#e8e6e0;--mut:#9aa1ab;--bd:#3b424b;--ac:#6fcf97;--warn:#f0a35a}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:230px minmax(0,1fr) 340px}
+aside,main{overflow:auto;padding:12px}
+aside{background:var(--card)}
+#left{border-right:1px solid var(--bd)}
+#right{border-left:1px solid var(--bd)}
+h2{font-size:15px;margin:14px 0 6px}
+h2:first-child{margin-top:0}
+button,select,input{font:inherit;color:inherit}
+button,.btn{background:var(--card);border:1px solid var(--bd);border-radius:5px;padding:4px 9px;cursor:pointer;display:inline-block}
+button:hover,.btn:hover{border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+input,select{background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:3px 6px;width:100%}
+label{display:block;font-size:12px;color:var(--mut)}
+ul{list-style:none;padding:0;margin:8px 0}
+li{padding:5px 8px;border:1px solid transparent;border-radius:5px;cursor:pointer;word-break:break-all}
+li.on{border-color:var(--ac);background:var(--bg)}
+.mut{color:var(--mut);font-weight:400}
+#meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#meta .wide{grid-column:1/-1}
+#grid{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;align-items:start;margin-top:12px}
+figure{margin:0}
+figcaption{font-size:12px;color:var(--mut);margin-bottom:3px}
+.roof{grid-column:2;grid-row:1}.left{grid-column:1;grid-row:2}.face{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+canvas{width:100%;display:block;border:1px solid var(--bd);border-radius:4px;background:var(--card);min-height:60px}
+canvas.draw{cursor:crosshair}
+canvas.strip{margin-top:6px;min-height:0}
+#cv-tbl{margin-top:8px;max-width:620px}
+#cv-tbl.draw{cursor:crosshair}
+#cv-3d{height:480px;background:#1d2026;cursor:grab;touch-action:none}
+.r{display:flex;gap:6px;margin-top:6px;align-items:end}
+.r label{flex:1}
+.st{border:1px solid var(--bd);border-radius:6px;padding:8px;margin-top:8px}
+.st.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.w{color:var(--warn);font-size:12px;margin-top:4px;min-height:1em}
+@media (max-width:1000px){body{display:block;height:auto}aside,main{overflow:visible}}
+</style>
+</head>
+<body>
+<aside id="left">
+  <h2>Haritalar <span class="mut" id="cnt">0 / 20</span></h2>
+  <label class="btn" style="color:var(--fg);font-size:14px">JPG yükle<input id="file" type="file" accept="image/jpeg" multiple hidden></label>
+  <ul id="list"></ul>
+</aside>
+
+<main>
+  <h2>Harita bilgileri</h2>
+  <section id="meta">
+    <label class="wide">Galeri adı (kot ile başlar, örn. 1130 B8)<input id="f-name"></label>
+    <div class="wide mut" id="kc">Kot: -, kod: -</div>
+    <label>Ayna metresi (m)<input id="f-chain" type="number" step="any"></label>
+    <label>Ayna genişliği (m)<input id="f-w" type="number" step="any"></label>
+    <label>Ayna yüksekliği (m)<input id="f-h" type="number" step="any"></label>
+    <label>Galeri doğrultusu (°)<input id="f-az" type="number" step="any"></label>
+    <label>Duvar/tavan derinliği (m)<input id="f-depth" type="number" step="any"></label>
+    <span></span>
+    <div class="wide st">
+      <b>Yüzeyleri dört noktayla hizala</b>
+      <div class="r">
+        <label>Hizalanacak yüzey<select id="cal-surface">
+          <option value="roof">Tavan</option><option value="left">Sol duvar</option>
+          <option value="face">Ayna</option><option value="right">Sağ duvar</option>
+        </select></label>
+        <button id="cal-start">4 nokta seç</button><button id="cal-surface-reset">Bu yüzeyi sıfırla</button>
+      </div>
+      <canvas id="cv-calmap" class="draw"></canvas>
+      <p class="mut" id="cal-hint">Yüzey seçip “4 nokta seç” düğmesine basın. JPG üzerinde ilgili yüzeyin köşelerine sırayla sol üst, sağ üst, sağ alt, sol alt olarak tıklayın.</p>
+    </div>
+  </section>
+
+  <p class="mut" id="hint"></p>
+  <div id="grid">
+    <figure class="roof"><figcaption>Tavan</figcaption><canvas id="cv-roof"></canvas></figure>
+    <figure class="left"><figcaption>Sol duvar</figcaption><canvas id="cv-left"></canvas></figure>
+    <figure class="face"><figcaption>Ayna</figcaption><canvas id="cv-face"></canvas></figure>
+    <figure class="right"><figcaption>Sağ duvar</figcaption><canvas id="cv-right"></canvas></figure>
+  </div>
+  <h2>Fay ve kontak tablosu</h2>
+  <div class="r" style="max-width:620px"><button id="tbl">Tablodan yapıları oluştur</button><button id="ocr">OCR ile değerleri oku</button>
+    <label>Tablo yatay<input id="s-tdx" type="range" min="-0.05" max="0.05" step="0.001"></label>
+    <label>Tablo dikey<input id="s-tdy" type="range" min="-0.05" max="0.05" step="0.001"></label></div>
+  <div class="r" style="max-width:620px"><button id="calib">Noktalardan hizala</button><button id="calreset">Hizalamayı sıfırla</button></div>
+  <canvas id="cv-tbl"></canvas>
+  <p class="mut" id="ocr-status">OCR henüz çalıştırılmadı. El yazısı tanıma hatalı olabilir; sonuçları kontrol edin.</p>
+  <p class="mut" id="tmsg">Pembe kutular hücrelerin üzerine oturmalı. Oturmazsa kaydırıcılarla düzeltin ya da “Noktalardan hizala” ile hücre bloğunun dört köşesine sırayla tıklayın.</p>
+  <h2>3B görünüm</h2>
+  <div class="r" style="max-width:620px"><button id="b3d">3B’yi güncelle</button><button id="dxfb">DXF indir</button><button id="demo">Demo verisi yükle</button></div>
+  <canvas id="cv-3d"></canvas>
+  <p class="mut" id="leg">Sürükle: döndür. Tekerlek: yakınlaştır. Shift + sürükle: kaydır. Pembe: fay, mavi: kontak. Yarı saydam düzlemler, girilen doğrultu ve eğimden çizilir. Galeriler şeritler hâlinde yapay yerleşimdedir (kot gerçek yükseklik farkıdır). “DXF indir”, bu görünümdeki panelleri, fay/kontak izlerini ve düzlemleri metre biriminde AutoCAD DXF (R12) olarak indirir.</p>
+</main>
+
+<aside id="right">
+  <h2>Fay ve kontaklar</h2>
+  <div class="r"><button id="addF">+ Fay</button><button id="addK">+ Kontak</button></div>
+  <div class="r"><button id="fin">İzi bitir</button><button id="undo">Son noktayı sil</button></div>
+  <div id="structs"></div>
+</aside>
+
+<script>
+(() => {
+  const MAX = 20, PS = ['roof', 'left', 'face', 'right'];
+  // Panel konumları (sayfaya göre normalize: x, y, genişlik, yükseklik). Yaklaşık değerler.
+  const R = {roof:[.396,.126,.217,.123], face:[.4,.278,.217,.157], left:[.179,.28,.181,.158], right:[.659,.278,.171,.156]};
+  // Fay/kontak tablosu: satır başlangıcı, satır yüksekliği ve sütunlar [x, genişlik] (sayfaya göre normalize).
+  const T = {y0: .615, rh: .0159, tip: [.142, .045], dip: [.194, .046], dd: [.261, .046], st: [.326, .043]};
+  const TIPS = ['K1', 'F1', 'F2', 'F3', 'F4', 'F5'];
+  const $ = i => document.getElementById(i);
+  const S = {maps: [], st: [], cur: null, sel: null, n: 0, k: 0, cal: [], calMode: false, panelCalMode: false, panelCal: []};
+  const last = a => a[a.length - 1];
+  const norm = a => ((a % 360) + 360) % 360;
+  const adiff = (a, b) => { const d = Math.abs(norm(a) - norm(b)); return d > 180 ? 360 - d : d; };
+  const parse = s => { const m = /^\s*(\d+)\s*[-_ ]?\s*(.*)$/.exec(s); return m ? {level: +m[1], code: m[2].trim()} : {level: null, code: s.trim()}; };
+  const cur = () => S.maps.find(m => m.id === S.cur);
+  const sel = () => S.st.find(s => s.id === S.sel);
+
+  // ---- Yükleme ----
+  $('file').onchange = async e => {
+    for (const f of e.target.files) {
+      if (S.maps.length >= MAX) { alert('En fazla ' + MAX + ' harita yüklenebilir.'); break; }
+      if (f.type !== 'image/jpeg') { alert(f.name + ': yalnızca JPG yüklenebilir.'); continue; }
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      try { await img.decode(); } catch (_) { alert(f.name + ' açılamadı.'); continue; }
+      const name = f.name.replace(/\.[^.]+$/, '');
+      S.maps.push({id: 'm' + (++S.n), name, ...parse(name), chain: 0, w: 7, h: 5, depth: 5, az: 0, dx: 0, dy: 0, sc: 1, tdx: 0, tdy: 0, cal: null, panelCal: {}, img});
+    }
+    e.target.value = '';
+    if (!cur() && S.maps.length) pick(S.maps[0].id); else renderList();
+  };
+
+  function pick(id) { S.cur = id; S.sel = null; S.cal = []; S.calMode = false; fillMeta(); renderList(); renderStructs(); hint(); drawAll(); drawCalMap(); }
+  const SURFACE_NAMES = {roof:'Tavan',left:'Sol duvar',face:'Ayna',right:'Sağ duvar'};
+  function drawCalMap() {
+    const m=cur(), c=$('cv-calmap'); if(!m){c.width=1;c.height=1;return;}
+    const maxW=900, scale=Math.min(1,maxW/m.img.naturalWidth);
+    c.width=Math.round(m.img.naturalWidth*scale);c.height=Math.round(m.img.naturalHeight*scale);
+    const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(m.img,0,0,c.width,c.height);
+    const p=$('cal-surface').value, q=(m.panelCal&&m.panelCal[p])||[];
+    g.lineWidth=Math.max(2,c.width/450);g.strokeStyle='#00a86b';g.fillStyle='#00a86b';
+    if(q.length){g.beginPath();q.forEach((v,i)=>i?g.lineTo(v[0]*c.width,v[1]*c.height):g.moveTo(v[0]*c.width,v[1]*c.height));if(q.length===4)g.closePath();g.stroke();}
+    q.forEach((v,i)=>{g.beginPath();g.arc(v[0]*c.width,v[1]*c.height,5,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.font='bold 14px sans-serif';g.fillText(String(i+1),v[0]*c.width+7,v[1]*c.height-7);g.fillStyle='#00a86b';});
+    if(S.panelCalMode){g.fillStyle='#00a86b';g.font='bold 16px sans-serif';g.fillText('Nokta '+(q.length+1)+'/4',12,24);}
+  }
+  $('cal-surface').onchange=drawCalMap;
+  $('cal-start').onclick=()=>{if(!cur()){alert('Önce harita yükleyin.');return;}S.panelCalMode=true;
+    const p=$('cal-surface').value;cur().panelCal=cur().panelCal||{};cur().panelCal[p]=[];
+    $('cal-hint').textContent=SURFACE_NAMES[p]+': sol üst, sağ üst, sağ alt, sol alt köşelerini sırayla seçin (0/4).';drawCalMap();};
+  $('cal-surface-reset').onclick=()=>{const m=cur();if(!m)return;const p=$('cal-surface').value;if(m.panelCal)delete m.panelCal[p];
+    S.panelCalMode=false;$('cal-hint').textContent=SURFACE_NAMES[p]+' varsayılan şablon konumuna döndürüldü.';drawCalMap();drawAll();};
+  $('cv-calmap').addEventListener('click',e=>{if(!S.panelCalMode)return;const m=cur();if(!m)return;
+    const b=e.target.getBoundingClientRect(),p=$('cal-surface').value;
+    const q=m.panelCal[p]||(m.panelCal[p]=[]);q.push([(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]);
+    if(q.length===4){S.panelCalMode=false;$('cal-hint').textContent=SURFACE_NAMES[p]+' dört noktaya göre şablona oturtuldu.';drawAll();}
+    else $('cal-hint').textContent=SURFACE_NAMES[p]+': '+(['sağ üst','sağ alt','sol alt'][q.length-1])+' noktasını seçin ('+q.length+'/4).';
+    drawCalMap();});
+
+
+  function renderList() {
+    $('cnt').textContent = S.maps.length + ' / ' + MAX;
+    const ul = $('list'); ul.innerHTML = '';
+    S.maps.forEach(m => {
+      const li = document.createElement('li');
+      li.className = m.id === S.cur ? 'on' : '';
+      li.textContent = m.name + (m.level ? '' : ' (kot okunamadı)');
+      li.tabIndex = 0;
+      li.onclick = () => pick(m.id);
+      li.onkeydown = e => { if (e.key === 'Enter') pick(m.id); };
+      ul.append(li);
+    });
+  }
+
+  // ---- Harita bilgileri ----
+  const F = {name:'f-name', chain:'f-chain', w:'f-w', h:'f-h', az:'f-az', depth:'f-depth', tdx:'s-tdx', tdy:'s-tdy'};
+  function kc(m) { $('kc').textContent = 'Kot: ' + (m.level ?? '-') + ', kod: ' + (m.code || '-'); }
+  function fillMeta() {
+    const m = cur(); if (!m) return;
+    Object.entries(F).forEach(([k, id]) => { $(id).value = m[k]; });
+    kc(m);
+  }
+  Object.entries(F).forEach(([k, id]) => {
+    $(id).oninput = e => {
+      const m = cur(); if (!m) return;
+      const v = e.target.value;
+      if (k === 'name') { m.name = v; Object.assign(m, parse(v)); kc(m); renderList(); }
+      else m[k] = v === '' ? 0 : +v;
+      
+      if (k === 'tdx' || k === 'tdy') drawTable();
+    };
+  });
+
+  // ---- Panel çizimi ----
+  const rect = (m, p) => { const r = R[p]; return {x: r[0], y: r[1], w: r[2], h: r[3]}; };
+  const defaultPanelQuad = p => { const r = R[p]; return [[r[0],r[1]],[r[0]+r[2],r[1]],[r[0]+r[2],r[1]+r[3]],[r[0],r[1]+r[3]]]; };
+  const panelQuad = (m,p) => m.panelCal && m.panelCal[p] && m.panelCal[p].length === 4 ? m.panelCal[p] : defaultPanelQuad(p);
+  // Dört kaynak köşesini hedef dikdörtgene perspektif etkisini koruyarak üçgen ağ ile dönüştür.
+  function affineTriangle(src, dst) {
+    const [p0,p1,p2] = src, [q0,q1,q2] = dst;
+    const det = p0.x*(p1.y-p2.y)+p1.x*(p2.y-p0.y)+p2.x*(p0.y-p1.y);
+    if (Math.abs(det) < 1e-8) return null;
+    const solve = (v0,v1,v2) => [
+      (v0*(p1.y-p2.y)+v1*(p2.y-p0.y)+v2*(p0.y-p1.y))/det,
+      (v0*(p2.x-p1.x)+v1*(p0.x-p2.x)+v2*(p1.x-p0.x))/det,
+      (v0*(p1.x*p2.y-p2.x*p1.y)+v1*(p2.x*p0.y-p0.x*p2.y)+v2*(p0.x*p1.y-p1.x*p0.y))/det
+    ];
+    const X=solve(q0.x,q1.x,q2.x), Y=solve(q0.y,q1.y,q2.y);
+    return [X[0],Y[0],X[1],Y[1],X[2],Y[2]];
+  }
+  function warpPanel(g,m,p,W,H,ox=0,oy=0) {
+    const iw=m.img.naturalWidth, ih=m.img.naturalHeight, q=panelQuad(m,p).map(a=>({x:a[0]*iw,y:a[1]*ih}));
+    const [p0,p1,p2,p3]=q, dx1=p1.x-p2.x, dx2=p3.x-p2.x, dx3=p0.x-p1.x+p2.x-p3.x;
+    const dy1=p1.y-p2.y, dy2=p3.y-p2.y, dy3=p0.y-p1.y+p2.y-p3.y;
+    const den=dx1*dy2-dx2*dy1;
+    const gg=Math.abs(dx3)+Math.abs(dy3)<1e-8?0:(dx3*dy2-dx2*dy3)/(den||1e-8);
+    const hh=Math.abs(dx3)+Math.abs(dy3)<1e-8?0:(dx1*dy3-dx3*dy1)/(den||1e-8);
+    const aa=p1.x-p0.x+gg*p1.x, bb=p3.x-p0.x+hh*p3.x, cc=p0.x;
+    const dd=p1.y-p0.y+gg*p1.y, ee=p3.y-p0.y+hh*p3.y, ff=p0.y;
+    const n=16, at=(u,v)=>{const z=gg*u+hh*v+1;return{x:(aa*u+bb*v+cc)/z,y:(dd*u+ee*v+ff)/z};};
+    const tri=(a,b,c,da,db,dc)=>{const mat=affineTriangle([a,b,c],[da,db,dc]);if(!mat)return;
+      g.save();g.beginPath();g.moveTo(da.x,da.y);g.lineTo(db.x,db.y);g.lineTo(dc.x,dc.y);g.closePath();g.clip();
+      g.transform(...mat);g.drawImage(m.img,0,0);g.restore();};
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const u0=x/n,u1=(x+1)/n,v0=y/n,v1=(y+1)/n;
+      const a=at(u0,v0),b=at(u1,v0),c=at(u1,v1),d=at(u0,v1);
+      const A={x:ox+u0*W,y:oy+v0*H},B={x:ox+u1*W,y:oy+v0*H},C={x:ox+u1*W,y:oy+v1*H},D={x:ox+u0*W,y:oy+v1*H};
+      tri(a,b,c,A,B,C);tri(a,c,d,A,C,D);
+    }
+  }
+  function drawPanel(p) {
+    const m = cur(), c = $('cv-' + p), g = c.getContext('2d');
+    c.className = sel() ? 'draw' : '';
+    if (!m) { g.clearRect(0, 0, c.width, c.height); return; }
+    const r = rect(m, p), iw = m.img.naturalWidth, ih = m.img.naturalHeight;
+    const W = 320, H = Math.round(W * r.h * ih / (r.w * iw));
+    c.width = W; c.height = H;
+    warpPanel(g, m, p, W, H);
+    g.lineJoin = 'round'; g.font = 'bold 13px sans-serif';
+    S.st.filter(s => s.mapId === m.id).forEach(s => {
+      const col = s.kind === 'F' ? '#e6007e' : '#0066ff', on = s.id === S.sel;
+      s.traces.filter(t => t.p === p && t.pts.length).forEach(t => {
+        [['#fff', on ? 6 : 4], [col, on ? 3 : 2]].forEach(([sc, lw]) => {
+          g.strokeStyle = sc; g.lineWidth = lw; g.beginPath();
+          t.pts.forEach((q, i) => i ? g.lineTo(q.x * W, q.y * H) : g.moveTo(q.x * W, q.y * H));
+          g.stroke();
+        });
+        g.fillStyle = col;
+        t.pts.forEach(q => { g.beginPath(); g.arc(q.x * W, q.y * H, 3, 0, 6.3); g.fill(); });
+        g.fillText(s.label, t.pts[0].x * W + 5, t.pts[0].y * H - 6);
+      });
+    });
+  }
+  const drawAll = () => { PS.forEach(drawPanel); drawTable(); };
+
+  // ---- Tablo yardımı ----
+  // Hücre bloğunun temel kutusu (sayfaya göre normalize) ve nokta seçerek hizalama.
+  const UX0 = T.tip[0], UY0 = T.y0, UW = T.st[0] + T.st[1] - T.tip[0], VH = 6 * T.rh;
+  const TC = {x: .13, y: T.y0 - .012, w: .27, h: 6 * T.rh + .02};
+  const baseQuad = () => [[UX0, UY0], [UX0 + UW, UY0], [UX0 + UW, UY0 + VH], [UX0, UY0 + VH]];
+  const quadOf = m => (m && m.cal && m.cal.length === 4 ? m.cal : baseQuad());
+  // Birim kare (s,t) -> sayfa normalize noktası (bilineer). Köşe sırası: sol üst, sağ üst, sağ alt, sol alt.
+  const bil = (q, s, t) => {
+    const a0 = q[0][0] + (q[1][0] - q[0][0]) * s, a1 = q[0][1] + (q[1][1] - q[0][1]) * s;
+    const b0 = q[3][0] + (q[2][0] - q[3][0]) * s, b1 = q[3][1] + (q[2][1] - q[3][1]) * s;
+    return [a0 + (b0 - a0) * t, a1 + (b1 - a1) * t];
+  };
+  // Hücrenin dört köşesi (sayfa normalize). Kaydırıcı ofsetleri en sona eklenir.
+  const cellQuad = (m, r, k) => {
+    const q = quadOf(m), s0 = (T[k][0] - UX0) / UW, s1 = (T[k][0] + T[k][1] - UX0) / UW;
+    const t0 = (T.y0 + r * T.rh - UY0) / VH, t1 = t0 + T.rh / VH;
+    return [[s0, t0], [s1, t0], [s1, t1], [s0, t1]].map(([s, t]) => {
+      const p = bil(q, s, t); return [p[0] + m.tdx, p[1] + m.tdy];
+    });
+  };
+  const quadPx = (m, r, k) => { const iw = m.img.naturalWidth, ih = m.img.naturalHeight; return cellQuad(m, r, k).map(p => [p[0] * iw, p[1] * ih]); };
+  // q dörtgenini (görüntü pikseli) tam (ox,oy)-(ox+w, oy+h) alanına oturtan dönüşüm.
+  // Kaynak -> tuval: A = diag(w,h)·D⁻¹, D = [q1-q0 | q3-q0]; öteleme -A·q0.
+  function quadMat(q, w, h, ox, oy) {
+    const dx = q[1][0] - q[0][0], dy = q[1][1] - q[0][1];
+    const ex = q[3][0] - q[0][0], ey = q[3][1] - q[0][1];
+    const det = dx * ey - ex * dy || 1e-6;
+    const a = w * ey / det, b = -h * dy / det, c = -w * ex / det, d = h * dx / det;
+    return [a, b, c, d, ox - (a * q[0][0] + c * q[0][1]), oy - (b * q[0][0] + d * q[0][1])];
+  }
+  function drawQuad(g, m, q, w, h, ox, oy) {
+    g.save(); g.beginPath(); g.rect(ox, oy, w, h); g.clip();
+    g.setTransform(...quadMat(q, w, h, ox, oy));
+    g.drawImage(m.img, 0, 0);
+    g.restore();
+  }
+  function drawTable() {
+    const m = cur(), c = $('cv-tbl'), g = c.getContext('2d');
+    c.className = S.calMode ? 'draw' : '';
+    if (!m) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); return; }
+    const iw = m.img.naturalWidth, ih = m.img.naturalHeight;
+    const W = 620, H = Math.round(W * TC.h * ih / (TC.w * iw));
+    c.width = W; c.height = H;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(m.img, TC.x * iw, TC.y * ih, TC.w * iw, TC.h * ih, 0, 0, W, H);
+    const toCv = p => [(p[0] - TC.x) / TC.w * W, (p[1] - TC.y) / TC.h * H];
+    g.strokeStyle = '#e6007e'; g.lineWidth = 1;
+    for (let r = 0; r < 6; r++) ['tip', 'dip', 'dd', 'st'].forEach(k => {
+      const q = cellQuad(m, r, k).map(toCv);
+      g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+    });
+    // Seçilmekte olan hizalama noktaları
+    if (S.cal.length) {
+      const cp = S.cal.map(toCv);
+      g.strokeStyle = '#2f6f4f'; g.lineWidth = 2; g.beginPath();
+      cp.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      cp.forEach((p, i) => {
+        g.fillStyle = '#2f6f4f'; g.beginPath(); g.arc(p[0], p[1], 4, 0, 6.3); g.fill();
+        g.fillStyle = '#fff'; g.font = 'bold 12px sans-serif'; g.fillText(String(i + 1), p[0] + 6, p[1] - 5);
+      });
+    }
+    drawStrips();
+  }
+  // Hücredeki mürekkep oranı (çizgiler elenir). Boş hücre ~0, el yazısı olan hücre belirgin yüksek.
+  function ink(m, r, k) {
+    const q = quadPx(m, r, k);
+    const a0 = bil(q, 0, .12), a1 = bil(q, 1, .12), a3 = bil(q, 0, .88);
+    const sw = Math.max(2, Math.round(Math.hypot(a1[0] - a0[0], a1[1] - a0[1])));
+    const sh = Math.max(2, Math.round(Math.hypot(a3[0] - a0[0], a3[1] - a0[1])));
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const g = c.getContext('2d', {willReadFrequently: true});
+    g.setTransform(...quadMat([a0, a1, a3, a3], sw, sh, 0, 0));
+    g.drawImage(m.img, 0, 0);
+    const d = g.getImageData(0, 0, sw, sh).data, L = new Float32Array(sw * sh);
+    for (let i = 0; i < L.length; i++) L[i] = .299 * d[4 * i] + .587 * d[4 * i + 1] + .114 * d[4 * i + 2];
+    const med = Array.from(L).sort((a, b) => a - b)[L.length >> 1];
+    const dark = L.map(v => v < med * .72 ? 1 : 0);
+    const rows = [], cols = new Array(sw).fill(0);
+    for (let y = 0; y < sh; y++) { let t = 0; for (let x = 0; x < sw; x++) t += dark[y * sw + x]; if (t / sw < .6) rows.push(y); }
+    if (!rows.length) return 0;
+    for (const y of rows) for (let x = 0; x < sw; x++) cols[x] += dark[y * sw + x];
+    const ok = []; for (let x = 0; x < sw; x++) if (cols[x] / rows.length < .6) ok.push(x);
+    if (!ok.length) return 0;
+    let t = 0; for (const y of rows) for (const x of ok) t += dark[y * sw + x];
+    return t / (rows.length * ok.length);
+  }
+  function drawStrip(c) {
+    const s = S.st.find(x => x.id === c.dataset.sid), m = cur();
+    if (!s || !m || s.row == null) return;
+    const g = c.getContext('2d'), w = 100;
+    const q0 = quadPx(m, s.row, 'dip');
+    const cw = Math.hypot(q0[1][0] - q0[0][0], q0[1][1] - q0[0][1]) || 1;
+    const ch = Math.hypot(q0[3][0] - q0[0][0], q0[3][1] - q0[0][1]) || 1;
+    const H = Math.max(8, Math.round(w * ch / cw));
+    c.width = w * 3; c.height = H;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    ['dip', 'dd', 'st'].forEach((k, i) => drawQuad(g, m, quadPx(m, s.row, k), w, H, i * w, 0));
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.strokeStyle = '#e6007e'; g.beginPath();
+    g.moveTo(w, 0); g.lineTo(w, H); g.moveTo(2 * w, 0); g.lineTo(2 * w, H); g.stroke();
+  }
+  const drawStrips = () => document.querySelectorAll('canvas.strip').forEach(drawStrip);
+  $('tbl').onclick = () => {
+    const m = cur(); if (!m) { alert('Önce bir harita yükleyin.'); return; }
+    // Eşik: ince kalem yazısını yakalayacak taban (%7) ile en boş satırın 2.5 katı
+    // (lekeli/gürültülü taramalarda yanlış dolu satır çıkmasın) arasından büyüğü.
+    const sums = [];
+    for (let r = 0; r < 6; r++) sums.push(ink(m, r, 'dip') + ink(m, r, 'dd'));
+    const thr = Math.max(.07, 2.5 * Math.min(...sums));
+    let n = 0;
+    for (let r = 0; r < 6; r++) {
+      if (S.st.some(s => s.mapId === m.id && s.row === r)) continue;
+      if (sums[r] < thr) continue;
+      const lab = TIPS[r];
+      S.st.push({id: 's' + (++S.k), mapId: m.id, kind: lab[0], label: lab, strike: null, dip: null, dd: null, ddAuto: false, stAuto: false, row: r, traces: []});
+      n++;
+    }
+    S.sel = null; renderStructs(); hint(); drawAll();
+    $('tmsg').textContent = n ? n + ' dolu satır bulundu ve yapı olarak eklendi. Hücre görüntülerine bakıp rakamları girin: üç değerden ikisini yazmanız yeter.'
+      : 'Yeni dolu satır bulunamadı. Kutuları “Noktalardan hizala” ile dört köşeden ya da kaydırıcılarla hizalayıp tekrar deneyin.';
+  };
+
+  // ---- OCR: tablodaki sayısal hücreleri okuma ----
+  let ocrWorker = null, ocrLoading = null;
+  async function loadOcr() {
+    if (window.Tesseract) return;
+    if (ocrLoading) return ocrLoading;
+    ocrLoading = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      sc.onload = resolve; sc.onerror = () => reject(new Error('OCR kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.'));
+      document.head.append(sc);
+    });
+    return ocrLoading;
+  }
+  async function getOcrWorker() {
+    await loadOcr();
+    if (!ocrWorker) {
+      ocrWorker = await Tesseract.createWorker('eng');
+      await ocrWorker.setParameters({
+        tessedit_char_whitelist: '0123456789.,-°',
+        tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE
+      });
+    }
+    return ocrWorker;
+  }
+  function ocrCellCanvas(m, row, key) {
+    const q = quadPx(m, row, key);
+    // Hücre kenar çizgilerini dışarıda bırak.
+    const inset = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+    const qq = [inset(q[0],q[1],.07), inset(q[0],q[1],.93), inset(q[3],q[2],.93), inset(q[3],q[2],.07)];
+    const w=420, h=150, c=document.createElement('canvas'); c.width=w; c.height=h;
+    const g=c.getContext('2d',{willReadFrequently:true});
+    // Perspektifli hücreyi yatay OCR alanına al.
+    const a=qq[0], b=qq[1], d=qq[3];
+    g.setTransform(...quadMat([a,b,qq[2],d],w,h,0,0)); g.drawImage(m.img,0,0);
+    g.setTransform(1,0,0,1,0,0);
+    const im=g.getImageData(0,0,w,h), px=im.data;
+    for(let i=0;i<px.length;i+=4){
+      const v=.299*px[i]+.587*px[i+1]+.114*px[i+2];
+      const z=v<165?0:255; px[i]=px[i+1]=px[i+2]=z; px[i+3]=255;
+    }
+    g.putImageData(im,0,0);
+    return c;
+  }
+  function parseOcrNumber(text) {
+    const t=String(text||'').replace(/,/g,'.').replace(/[oO]/g,'0').replace(/[lI|]/g,'1');
+    const m=t.match(/-?\d+(?:\.\d+)?/); if(!m)return null;
+    const v=Number(m[0]); return Number.isFinite(v)?v:null;
+  }
+  $('ocr').onclick = async () => {
+    const m=cur(); if(!m){alert('Önce bir harita yükleyin.');return;}
+    const btn=$('ocr'); btn.disabled=true;
+    try {
+      $('ocr-status').textContent='OCR hazırlanıyor… İlk kullanımda dil/veri dosyaları internetten indirilir.';
+      const worker=await getOcrWorker();
+      let rows=[]; for(let r=0;r<6;r++){
+        const s=S.st.find(x=>x.mapId===m.id&&x.row===r);
+        if(s)rows.push({r,s});
+      }
+      if(!rows.length){$('tbl').click();rows=[];for(let r=0;r<6;r++){const s=S.st.find(x=>x.mapId===m.id&&x.row===r);if(s)rows.push({r,s});}}
+      if(!rows.length){$('ocr-status').textContent='Tabloda okunabilecek dolu satır bulunamadı. Tablo hizalamasını kontrol edin.';return;}
+      let done=0, changed=0; const fields=[['dip','dip'],['dd','dd'],['strike','st']];
+      for(const {r,s} of rows){
+        const found={};
+        for(const [field,key] of fields){
+          $('ocr-status').textContent=`OCR okunuyor: ${s.label} – ${key.toUpperCase()} (${++done}/${rows.length*3})`;
+          const canvas=ocrCellCanvas(m,r,key);
+          const result=await worker.recognize(canvas);
+          found[field]={value:parseOcrNumber(result.data.text),confidence:result.data.confidence,text:result.data.text.trim()};
+        }
+        // Sadece boş alanları doldur; mevcut kullanıcı verisini ezme.
+        for(const field of ['dip','dd','strike']){
+          const o=found[field];
+          if(s[field]==null && o.value!=null && o.confidence>=25){s[field]=o.value;changed++;}
+        }
+        s.ocrRead=found;
+      }
+      renderStructs(); hint(); drawAll();
+      $('ocr-status').textContent=`OCR tamamlandı. ${changed} alan dolduruldu. Mevcut değerler korunmuştur. Sonuçları sağdaki alanlardan ve hücre görüntülerinden mutlaka kontrol edin.`;
+    } catch(err) {
+      $('ocr-status').textContent='OCR hatası: '+(err&&err.message?err.message:String(err));
+    } finally {btn.disabled=false;}
+  };
+
+  // ---- Noktalardan hizalama: hücre ızgarasını dört köşeden düzeltme ----
+  const CAL_ADI = ['sol üst', 'sağ üst', 'sağ alt', 'sol alt'];
+  const calNext = () => 'Hizalama: hücre bloğunun ' + CAL_ADI[S.cal.length] + ' köşesine tıklayın (' + S.cal.length + '/4).';
+  $('calib').onclick = () => {
+    const m = cur(); if (!m) { alert('Önce bir harita yükleyin.'); return; }
+    S.calMode = true; S.cal = [];
+    $('tmsg').textContent = calNext();
+    drawTable();
+  };
+  $('calreset').onclick = () => {
+    const m = cur(); if (!m) return;
+    m.cal = null; S.calMode = false; S.cal = [];
+    $('tmsg').textContent = 'Hizalama sıfırlandı; pembe kutular temel konuma döndü.';
+    drawTable();
+  };
+  $('cv-tbl').addEventListener('click', e => {
+    if (!S.calMode) return;
+    const m = cur(); if (!m) return;
+    const b = e.target.getBoundingClientRect();
+    S.cal.push([TC.x + (e.clientX - b.left) / b.width * TC.w, TC.y + (e.clientY - b.top) / b.height * TC.h]);
+    if (S.cal.length < 4) {
+      $('tmsg').textContent = calNext();
+    } else {
+      m.cal = S.cal.slice(); S.cal = []; S.calMode = false;
+      $('tmsg').textContent = 'Hizalama uygulandı. Kutular yeni konuma oturdu; “Tablodan yapıları oluştur” ile taramayı tekrar çalıştırın.';
+    }
+    drawTable();
+  });
+
+  PS.forEach(p => $('cv-' + p).addEventListener('click', e => {
+    const s = sel(); if (!s) return;
+    const b = e.target.getBoundingClientRect();
+    const pt = {x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height};
+    let t = last(s.traces);
+    if (!t || t.p !== p || t.done) { t = {p, pts: [], done: false}; s.traces.push(t); }
+    t.pts.push(pt);
+    drawAll();
+  }));
+
+  $('fin').onclick = () => { const s = sel(); if (s && s.traces.length) { last(s.traces).done = true; renderStructs(); drawAll(); } };
+  $('undo').onclick = () => {
+    const s = sel(); if (!s) return;
+    const t = last(s.traces); if (!t) return;
+    t.pts.pop(); if (!t.pts.length) s.traces.pop();
+    drawAll();
+  };
+
+  // ---- Fay / kontak tablosu ----
+  function add(kind) {
+    const m = cur(); if (!m) { alert('Önce bir harita yükleyin.'); return; }
+    const n = S.st.filter(s => s.mapId === m.id && s.kind === kind).length + 1;
+    const s = {id: 's' + (++S.k), mapId: m.id, kind, label: kind + n, strike: null, dip: null, dd: null, ddAuto: false, stAuto: false, row: null, traces: []};
+    S.st.push(s); S.sel = s.id;
+    renderStructs(); hint(); drawAll();
+  }
+  $('addF').onclick = () => add('F');
+  $('addK').onclick = () => add('K');
+
+  function traceMismatch(s,m) {
+    const pl=planeOf(s);if(!pl||!m)return [];
+    const issues=[];
+    s.traces.forEach(t=>{
+      if(t.pts.length<2)return;
+      const surfN=unit3(dirW(m,INN[t.p]));
+      const line=unit3(cross3(pl.n,surfN));
+      if(Math.hypot(...line)<1e-6)return;
+      const du=add3(LOC(m,t.p,1,0),LOC(m,t.p,0,0),-1);
+      const dv=add3(LOC(m,t.p,0,1),LOC(m,t.p,0,0),-1);
+      const eu=dot3(line,du)/(dot3(du,du)||1),ev=dot3(line,dv)/(dot3(dv,dv)||1);
+      const el=Math.hypot(eu,ev);if(el<1e-6)return;
+      const expected=Math.atan2(ev,eu);
+      for(let i=1;i<t.pts.length;i++){
+        const dx=t.pts[i].x-t.pts[i-1].x,dy=t.pts[i].y-t.pts[i-1].y;
+        if(Math.hypot(dx,dy)<.015)continue;
+        const actual=Math.atan2(dy,dx);
+        let d=Math.abs((actual-expected)*180/Math.PI)%180;if(d>90)d=180-d;
+        if(d>15){issues.push({panel:SURFACE_NAMES[t.p]||t.p,angle:d});break;}
+      }
+    });
+    return issues;
+  }
+  function check(s, w) {
+    const t = [];
+    if (s.strike != null && (s.strike < 0 || s.strike > 360)) t.push('Doğrultu 0-360 aralığında olmalı.');
+    if (s.dip != null && (s.dip < 0 || s.dip > 90)) t.push('Eğim 0-90 aralığında olmalı.');
+    if (s.strike != null && s.dd != null && adiff(s.dd, s.strike + 90) > 0.5)
+      t.push('Eğim yönü doğrultu + 90 ile uyuşmuyor (beklenen: ' + norm(s.strike + 90) + '°).');
+    const m=S.maps.find(x=>x.id===s.mapId), mismatches=traceMismatch(s,m);
+    if(mismatches.length)t.push('Çizim–doğrultu/eğim uyuşmazlığı: '+mismatches.map(x=>x.panel+' ('+x.angle.toFixed(1)+'° fark)').join(', ')+'. İzin yönünü veya sayısal değerleri kontrol edin.');
+    w.textContent = t.join(' ');
+  }
+
+  function renderStructs() {
+    const m = cur(), box = $('structs'); box.innerHTML = '';
+    if (!m) return;
+    S.st.filter(s => s.mapId === m.id).forEach(s => {
+      const d = document.createElement('div');
+      d.className = 'st' + (s.id === S.sel ? ' on' : '');
+      d.innerHTML =
+        '<div class="r"><label>Tip<select data-k="kind"><option value="F">Fay</option><option value="K">Kontak</option></select></label>' +
+        '<label>No<input data-k="label"></label><button data-a="sel">Seç</button><button data-a="del">Sil</button></div>' +
+        (s.row != null ? '<canvas class="strip"></canvas>' : '') +
+        '<div class="r"><label>Eğim<input data-k="dip" type="number" step="any"></label>' +
+        '<label>Eğim yönü<input data-k="dd" type="number" step="any"></label>' +
+        '<label>Doğrultu<input data-k="strike" type="number" step="any"></label></div><div class="w"></div>';
+      const w = d.querySelector('.w');
+      const sp = d.querySelector('canvas.strip'); if (sp) { sp.dataset.sid = s.id; drawStrip(sp); }
+      d.querySelectorAll('[data-k]').forEach(i => {
+        i.value = s[i.dataset.k] ?? '';
+        i.oninput = () => {
+          const k = i.dataset.k;
+          s[k] = i.type === 'number' ? (i.value === '' ? null : +i.value) : i.value;
+          const put = n => { d.querySelector('[data-k="' + n + '"]').value = s[n]; };
+          if (k === 'strike') { s.stAuto = false; if (s.strike != null && (s.dd == null || s.ddAuto)) { s.dd = norm(s.strike + 90); s.ddAuto = true; put('dd'); } }
+          if (k === 'dd') { s.ddAuto = false; if (s.dd != null && (s.strike == null || s.stAuto)) { s.strike = norm(s.dd - 90); s.stAuto = true; put('strike'); } }
+          if (k === 'kind' || k === 'label') drawAll();
+          check(s, w);
+        };
+      });
+      d.querySelector('[data-a="sel"]').onclick = () => { S.sel = s.id; renderStructs(); hint(); drawAll(); };
+      d.querySelector('[data-a="del"]').onclick = () => {
+        S.st = S.st.filter(x => x.id !== s.id);
+        if (S.sel === s.id) S.sel = null;
+        renderStructs(); hint(); drawAll();
+      };
+      check(s, w);
+      box.append(d);
+    });
+  }
+
+  function hint() {
+    const s = sel();
+    $('hint').textContent = !cur() ? 'Başlamak için soldan bir veya daha fazla JPG yükleyin.'
+      : s ? 'Seçili: ' + s.label + '. Bir panele tıklayarak iz noktaları ekleyin, bitince "İzi bitir" düğmesine basın.'
+      : 'Sağdan fay veya kontak ekleyin ya da listeden bir yapı seçin, sonra panellere tıklayarak çizin.';
+  }
+
+  // ---- 3B görünüm (saf WebGL: kütüphane ve internet gerektirmez) ----
+  const DEG = Math.PI / 180;
+  const hz = a => [Math.sin(a * DEG), 0, -Math.cos(a * DEG)];   // azimut -> dünya yatay yönü (x Doğu, y Yukarı, z Güney)
+  const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  // Panel (u,v) -> galeri kesiti yerel koordinatı. Z: galeri boyunca ayna yönü, ayna Z=0, duvar/tavan Z<0.
+  const LOC = (m, p, u, v) => { const W = m.w, H = m.h, D = m.depth;
+    return p === 'face' ? [(u - .5) * W, (1 - v) * H, 0] : p === 'left' ? [-W / 2, (1 - v) * H, -(1 - u) * D]
+      : p === 'right' ? [W / 2, (1 - v) * H, -u * D] : [(u - .5) * W, H, -(1 - v) * D]; };
+  const INN = {face: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0], roof: [0, -1, 0]};
+  const PNAME = {roof: 'TAVAN', left: 'SOL DUVAR', face: 'AYNA', right: 'SAG DUVAR'};
+  const basis = m => ({o: m.pos, r: [Math.cos(m.az * DEG), 0, Math.sin(m.az * DEG)], u: [0, 1, 0], d: hz(m.az)});
+  const dirW = (m, l) => { const b = basis(m); return add3(add3(add3([0, 0, 0], b.r, l[0]), b.u, l[1]), b.d, l[2]); };
+  const toW = (m, l) => add3(basis(m).o, dirW(m, l));
+
+  // Yapay yerleşim: aynı galeri adı = bir şerit, ayna metresi galeri yönünde, z = kot.
+  function layout() {
+    const keys = [...new Set(S.maps.map(m => m.name))];
+    const lv = S.maps.map(m => m.level).filter(v => v != null), base = lv.length ? Math.min(...lv) : 0;
+    S.maps.forEach(m => {
+      const a = m.az * DEG;
+      m.pos = [keys.indexOf(m.name) * 40 + m.chain * Math.sin(a), (m.level ?? base) - base, -m.chain * Math.cos(a)];
+    });
+  }
+  // Doğrultu/eğimden düzlem: normal (yukarı bakan), doğrultu yönü, yukarı-eğim yönü.
+  function planeOf(s) {
+    const st = s.strike != null ? s.strike : (s.dd != null ? norm(s.dd - 90) : null);
+    if (st == null || s.dip == null) return null;
+    const sv = hz(st), dn = add3([0, -Math.sin(s.dip * DEG), 0], hz(st + 90), Math.cos(s.dip * DEG));
+    let n = unit3(cross3(sv, dn)); if (n[1] < 0) n = n.map(v => -v);
+    return {n, sv, ud: dn.map(v => -v)};
+  }
+  // Düzlemin bir haritanın panelleriyle kesişimi -> panel izleri (demo için)
+  function traceOn(m, pl, p0) {
+    const b = basis(m), nl = [dot3(pl.n, b.r), dot3(pl.n, b.u), dot3(pl.n, b.d)], q = add3(p0, b.o, -1);
+    const o = [dot3(q, b.r), dot3(q, b.u), dot3(q, b.d)], out = [];
+    PS.forEach(p => {
+      const pts = [];
+      [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]].forEach(([u0, v0, u1, v1]) => {
+        const fa = dot3(nl, add3(LOC(m, p, u0, v0), o, -1)), fb = dot3(nl, add3(LOC(m, p, u1, v1), o, -1));
+        if (fa * fb < 0) { const t = fa / (fa - fb); pts.push({x: u0 + (u1 - u0) * t, y: v0 + (v1 - v0) * t}); }
+      });
+      if (pts.length === 2) out.push({p, pts, done: true});
+    });
+    return out;
+  }
+
+  // ---- WebGL ----
+  let gl, prog = {}, scene = null;
+  const cam = {y: .55, p: .4, dist: 60, t: [0, 0, 0]};
+  const VS_T = 'attribute vec3 a;attribute vec2 t;uniform mat4 M;varying vec2 v;void main(){v=t;gl_Position=M*vec4(a,1.);}';
+  const FS_T = 'precision mediump float;varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,v);}';
+  const VS_C = 'attribute vec3 a;uniform mat4 M;void main(){gl_Position=M*vec4(a,1.);}';
+  const FS_C = 'precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}';
+  function mkProg(vs, fs) {
+    const p = gl.createProgram();
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, src]) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); });
+    gl.bindAttribLocation(p, 0, 'a'); gl.bindAttribLocation(p, 1, 't'); gl.linkProgram(p);
+    return p;
+  }
+  const buf = arr => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
+  const mm = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
+  const persp = (f, a, n, fr) => { const t = 1 / Math.tan(f / 2); return new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0]); };
+  function look(e, c) {
+    const z = unit3(add3(e, c, -1)), x = unit3(cross3([0, 1, 0], z)), y = cross3(z, x);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot3(x, e), -dot3(y, e), -dot3(z, e), 1]);
+  }
+
+  function build3D() {
+    if (!S.maps.length) { alert('Önce harita yükleyin ya da demo verisini açın.'); return; }
+    if (!gl) {
+      gl = $('cv-3d').getContext('webgl', {antialias: true});
+      if (!gl) { $('leg').textContent = 'Bu tarayıcı WebGL desteklemiyor.'; return; }
+      prog.t = mkProg(VS_T, FS_T); prog.c = mkProg(VS_C, FS_C);
+    }
+    if (scene) scene.quads.forEach(q => gl.deleteTexture(q.t));
+    layout();
+    const sc = {quads: [], F: [], K: [], PF: [], PK: []}, all = [];
+    const ex = {panels: [], traces: [], planes: []};
+    S.maps.forEach(m => PS.forEach(p => {
+      const cv = document.createElement('canvas'), r = rect(m, p), iw = m.img.naturalWidth, ih = m.img.naturalHeight;
+      cv.width = 256; cv.height = Math.max(32, Math.round(256 * r.h * ih / (r.w * iw)));
+      warpPanel(cv.getContext('2d'), m, p, cv.width, cv.height);
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const C = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => ({w: toW(m, LOC(m, p, u, v)), u, v}));
+      sc.quads.push({t, b: buf([0, 1, 2, 0, 2, 3].flatMap(i => [...C[i].w, C[i].u, C[i].v]))});
+      C.forEach(q => all.push(q.w));
+      ex.panels.push({label: m.name + ' ' + PNAME[p], pts: C.map(q => q.w)});
+    }));
+    S.st.forEach(s => {
+      const m = S.maps.find(x => x.id === s.mapId); if (!m) return;
+      const arr = s.kind === 'F' ? sc.F : sc.K, pts = [];
+      s.traces.forEach(t => {
+        const nr = dirW(m, INN[t.p]), P = t.pts.map(q => add3(toW(m, LOC(m, t.p, q.x, q.y)), nr, .04));
+        pts.push(...P);
+        ex.traces.push({kind: s.kind, label: s.label, pts: t.pts.map(q => toW(m, LOC(m, t.p, q.x, q.y)))});
+        for (let i = 1; i < P.length; i++) {
+          const a = P[i - 1], b = P[i], w = unit3(cross3(add3(b, a, -1), nr)).map(v => v * .07);
+          [add3(a, w), add3(a, w, -1), add3(b, w), add3(a, w, -1), add3(b, w, -1), add3(b, w)].forEach(v => arr.push(...v));
+        }
+      });
+      const pl = planeOf(s);
+      if (pl && pts.length) {
+        const c0 = pts.reduce((a, b) => add3(a, b), [0, 0, 0]).map(v => v / pts.length), h = 6;
+        const Q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => add3(add3(c0, pl.sv, i * h), pl.ud, j * h));
+        (s.kind === 'F' ? sc.PF : sc.PK).push(...[0, 1, 2, 0, 2, 3].flatMap(i => Q[i]));
+        ex.planes.push({kind: s.kind, label: s.label, pts: Q});
+      }
+    });
+    ['F', 'K', 'PF', 'PK'].forEach(k => { sc[k] = {b: buf(sc[k]), n: sc[k].length / 3}; });
+    const c = [0, 1, 2].map(i => all.reduce((a, q) => a + q[i], 0) / all.length);
+    cam.t = c; cam.dist = Math.max(18, 2.1 * Math.max(...all.map(q => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]))));
+    sc.ex = ex; scene = sc; draw3D();
+  }
+
+  function draw3D() {
+    if (!gl || !scene) return;
+    const c = $('cv-3d'), W = c.clientWidth, H = c.clientHeight;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    gl.viewport(0, 0, W, H); gl.clearColor(.114, .125, .149, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    const e = [cam.t[0] + cam.dist * Math.cos(cam.p) * Math.sin(cam.y), cam.t[1] + cam.dist * Math.sin(cam.p), cam.t[2] + cam.dist * Math.cos(cam.p) * Math.cos(cam.y)];
+    const M = mm(persp(.8, W / H, cam.dist / 50, cam.dist * 30), look(e, cam.t));
+    gl.useProgram(prog.t); gl.uniformMatrix4fv(gl.getUniformLocation(prog.t, 'M'), false, M);
+    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+    scene.quads.forEach(q => {
+      gl.bindTexture(gl.TEXTURE_2D, q.t); gl.bindBuffer(gl.ARRAY_BUFFER, q.b);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    });
+    gl.disableVertexAttribArray(1);
+    gl.useProgram(prog.c); gl.uniformMatrix4fv(gl.getUniformLocation(prog.c, 'M'), false, M);
+    const col = (k, rgba) => {
+      const o = scene[k]; if (!o.n) return;
+      gl.uniform4fv(gl.getUniformLocation(prog.c, 'c'), rgba); gl.bindBuffer(gl.ARRAY_BUFFER, o.b);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, o.n);
+    };
+    col('F', [.9, 0, .5, 1]); col('K', [0, .4, 1, 1]);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    col('PF', [.9, 0, .5, .3]); col('PK', [0, .4, 1, .3]);
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+
+  // ---- DXF dışa aktarma (AutoCAD R12 ASCII): 3B sahnedeki geometri ----
+  function dxfSafe(s) {
+    return String(s).replace(/[çÇ]/g, 'c').replace(/[ğĞ]/g, 'g').replace(/[ıİ]/g, 'i')
+      .replace(/[öÖ]/g, 'o').replace(/[şŞ]/g, 's').replace(/[üÜ]/g, 'u').replace(/[^\x20-\x7E]/g, '_');
+  }
+  function exportDXF(ex) {
+    const num = v => { let s = (+v || 0).toFixed(4); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s === '-0' ? '0' : s; };
+    const out = [], add = (...a) => a.forEach(x => out.push(String(x)));
+    const LAYERS = [['GALERI', 8], ['FAY', 1], ['KONTAK', 5], ['DUZLEM', 3], ['ETIKET', 2]];
+    const pts = [...ex.panels, ...ex.traces, ...ex.planes].flatMap(o => o.pts);
+    const mn = [0, 1, 2].map(i => pts.length ? Math.min(...pts.map(p => p[i])) : 0);
+    const mx = [0, 1, 2].map(i => pts.length ? Math.max(...pts.map(p => p[i])) : 0);
+    add(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009');
+    add(9, '$EXTMIN', 10, num(mn[0]), 20, num(mn[1]), 30, num(mn[2]));
+    add(9, '$EXTMAX', 10, num(mx[0]), 20, num(mx[1]), 30, num(mx[2]));
+    add(0, 'ENDSEC', 0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, LAYERS.length);
+    LAYERS.forEach(([n, c]) => add(0, 'LAYER', 2, n, 70, 0, 62, c, 6, 'CONTINUOUS'));
+    add(0, 'ENDTAB', 0, 'TABLE', 2, 'STYLE', 70, 1);
+    add(0, 'STYLE', 2, 'STANDARD', 70, 0, 40, '0', 41, '1', 50, '0', 71, 0, 42, '2.5', 3, 'txt', 4, '');
+    add(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES');
+    const face = (layer, q) => {
+      const P = q.length === 3 ? [...q, q[2]] : q;
+      add(0, '3DFACE', 8, layer);
+      [[10, 20, 30], [11, 21, 31], [12, 22, 32], [13, 23, 33]].forEach(([a, b, c], i) =>
+        add(a, num(P[i][0]), b, num(P[i][1]), c, num(P[i][2])));
+    };
+    const poly = (layer, list, closed) => {
+      const P = list.filter((p, i) => i === 0 || Math.hypot(p[0] - list[i - 1][0], p[1] - list[i - 1][1], p[2] - list[i - 1][2]) > 1e-6);
+      if (P.length < 2) return;
+      add(0, 'POLYLINE', 8, layer, 66, 1, 10, '0', 20, '0', 30, '0', 70, closed ? 9 : 8);
+      P.forEach(p => add(0, 'VERTEX', 8, layer, 10, num(p[0]), 20, num(p[1]), 30, num(p[2]), 70, 32));
+      add(0, 'SEQEND', 8, layer);
+    };
+    const label = (p, h, s) => add(0, 'TEXT', 8, 'ETIKET', 10, num(p[0]), 20, num(p[1]), 30, num(p[2]), 40, num(h), 1, dxfSafe(s), 50, '0', 7, 'STANDARD');
+    ex.panels.forEach(o => { face('GALERI', o.pts); label(o.pts[0], 1, o.label); });
+    ex.traces.forEach(o => {
+      const lay = o.kind === 'F' ? 'FAY' : 'KONTAK';
+      poly(lay, o.pts, false); label(o.pts[0], .6, o.label);
+    });
+    ex.planes.forEach(o => face('DUZLEM', o.pts));
+    add(0, 'ENDSEC', 0, 'EOF');
+    const blob = new Blob([out.join('\r\n') + '\r\n'], {type: 'application/dxf'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'etikrom-3b-' + new Date().toISOString().slice(0, 10) + '.dxf';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  const c3 = $('cv-3d'); let drag = null;
+  c3.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2}; c3.setPointerCapture(e.pointerId); };
+  c3.onpointermove = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.pan) { const k = cam.dist * .0015; cam.t = add3(add3(cam.t, [Math.cos(cam.y), 0, -Math.sin(cam.y)], -dx * k), [0, 1, 0], dy * k); }
+    else { cam.y -= dx * .008; cam.p = Math.max(-1.5, Math.min(1.5, cam.p + dy * .008)); }
+    draw3D();
+  };
+  c3.onpointerup = () => { drag = null; };
+  c3.onwheel = e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * .0012); draw3D(); };
+  c3.oncontextmenu = e => e.preventDefault();
+  window.addEventListener('resize', draw3D);
+  $('b3d').onclick = build3D;
+  $('dxfb').onclick = () => {
+    if (!scene || !scene.ex) { alert('Önce “3B’yi güncelle” ile sahneyi oluşturun.'); return; }
+    exportDXF(scene.ex);
+  };
+
+  // ---- Demo verisi: 3 galeri, 7 ayna, ortak düzlemlerden türetilen izler ----
+  async function sheetImg() {
+    const c = document.createElement('canvas'); c.width = 1536; c.height = 2040;
+    const g = c.getContext('2d'), rnd = () => Math.random();
+    g.fillStyle = '#f1f0ea'; g.fillRect(0, 0, 1536, 2040);
+    PS.forEach(p => {
+      const r = R[p], x = r[0] * 1536, y = r[1] * 2040, w = r[2] * 1536, h = r[3] * 2040;
+      g.fillStyle = '#8c6048'; g.fillRect(x, y, w, h);                       // cevher: kahve
+      g.fillStyle = '#4f9d5c'; g.beginPath(); g.moveTo(x, y + h * (.15 + .2 * rnd()));   // pasa: yeşil
+      g.quadraticCurveTo(x + w / 2, y + h * (.0 + .3 * rnd()), x + w, y + h * (.2 + .3 * rnd()));
+      g.lineTo(x + w, y + h * .6); g.lineTo(x, y + h * .5); g.fill();
+      if (p === 'left' || p === 'right') { g.fillStyle = '#e0d44a'; g.fillRect(x, y + h * .66, w, h * .34); }  // dolgu: sarı
+      g.strokeStyle = '#222'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+    });
+    const im = new Image(); im.src = c.toDataURL('image/jpeg', .85); await im.decode(); return im;
+  }
+  async function demo() {
+    if (S.maps.length && !confirm('Yüklü haritalar ve çizimler silinip demo verisi yüklenecek. Devam edilsin mi?')) return;
+    const G = [['1130 B8', 0, [21, 25, 29], [['F', 'F1', 35, 70], ['K', 'K1', 80, 30]]],
+               ['1130 B9', 0, [10, 14, 18], [['F', 'F1', 40, 68], ['F', 'F2', 150, 50]]],
+               ['1100 B3', 90, [30, 34], [['F', 'F1', 38, 72], ['K', 'K1', 82, 28]]]];
+    S.maps = []; S.st = []; S.cur = null; S.sel = null;
+    for (const [name, az, chs] of G) for (const chain of chs) {
+      S.maps.push({id: 'm' + (++S.n), name, ...parse(name), chain, w: 7, h: 5, depth: 5, az, dx: 0, dy: 0, sc: 1, tdx: 0, tdy: 0, cal: null, panelCal: {}, img: await sheetImg()});
+    }
+    layout();
+    G.forEach(([name, , , sts]) => {
+      const ms = S.maps.filter(m => m.name === name), p0 = toW(ms[ms.length >> 1], [.4, 2.6, -1.5]);
+      sts.forEach(([kind, label, strike, dip]) => {
+        const pl = planeOf({strike, dip});
+        ms.forEach(m => {
+          const traces = traceOn(m, pl, p0);
+          if (traces.length) S.st.push({id: 's' + (++S.k), mapId: m.id, kind, label, strike, dip, dd: norm(strike + 90), ddAuto: false, stAuto: false, row: null, traces});
+        });
+      });
+    });
+    pick(S.maps[0].id); build3D();
+  }
+  $('demo').onclick = demo;
+
+  hint();
+  drawTable();
+  drawCalMap();
+})();
+</script>
+</body>
+</html>

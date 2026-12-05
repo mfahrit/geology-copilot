@@ -1,106 +1,270 @@
-﻿[.roo]
-  mcp.json
-[backend]
-  [agents]
-    chief_geologist.py
-    contact_agent.py
-    fault_agent.py
-    __init__.py
-  [analysis]
-    enrichment.py
-    fault_correlation.py
-    fault_orientation.py
-    geological_relations.py
-    plane_analysis.py
-    spatial_metrics.py
-    structure_analysis.py
-    __init__.py
-  [database]
-    database.py
-    __init__.py
-  [dxf]
-    export_json.py
-    importer.py
-    parser.py
-    __init__.py
-  [loaders]
-    geology_loader.py
-    __init__.py
-  [models]
-    contact.py
-    fault.py
-    feature.py
-    __init__.py
-  config.py
-  server.py
-  __init__.py
-[data]
-  [processed]
-  [raw]
-  [samples]
-  contacts.json
-  faults.json
-  geology.sqlite3
-[docs]
-  architecture.md
-  data_model.md
-  pca_algorithm.md
-[frontend]
-  [css]
-    style.css
-  [js]
-    [vendor]
-      plotly.LICENSE
-      plotly.min.js
-    app.js
-  index.html
-[samples]
-  fay_gruplu.dxf
-  fay_gruplu.dxf.txt
-  har1.jpeg
-  har2.jpeg
-  har3.jpeg
-  kontak_gruplu.dxf
-[tests]
-  ilk_test.py
-  test_analysis.py
-  test_attributes.py
-  test_contacts_export.py
-  test_database.py
-  test_dataset_stats.py
-  test_deterministic_agents.py
-  test_dxf_importer.py
-  test_enrichment.py
-  test_fault.py
-  test_fault_correlation.py
-  test_fault_field_export.py
-  test_fault_geometry.py
-  test_frontend.py
-  test_geological_relations.py
-  test_geometry.py
-  test_layer.py
-  test_loader.py
-  test_models.py
-  test_orientation_validation.py
-  test_plane_analysis.py
-  test_plane_input.py
-  test_polyline.py
-  test_server.py
-  test_z.py
-.clinerules
-.roorules
-build_portable.ps1
-CLAUDE.md
-DENEME.txt
-dist_portable.7z
-geology-copilot.zip
-PROJECT_CONTEXT.md
-Project_map.txt
-PROJECT_MEMORY.md
-project_tree.txt
-pytest.ini
-python-3.12.8-embed-amd64.zip
-README.md
-requirements.txt
-ROADMAP_V05.md
-ROADMAP_V06.md
+Folder PATH listing for volume AI
+Volume serial number is 2493-EA17
+D:.
+|   .clineignore
+|   .clinerules
+|   build_portable.ps1
+|   CLAUDE.md
+|   geology-copilot.zip
+|   PROJECT_CONTEXT.md
+|   Project_map.txt
+|   PROJECT_MEMORY.md
+|   project_tree.txt
+|   PROMPT_QUEUE_V07.md
+|   pytest.ini
+|   python-3.12.8-embed-amd64.zip
+|   README.md
+|   requirements.txt
+|   ROADMAP_V05.md
+|   ROADMAP_V06.md
+|   ROADMAP_V07.md
+|   
++---.pytest_cache
+|   |   CACHEDIR.TAG
+|   |   README.md
+|   |   
+|   \---v
+|       \---cache
+|               nodeids
+|               
+|   |   pyvenv.cfg
+|   |   
+|   +---Include
+|   +---Lib
+|   |   \---site-packages
+|   |       +---numpy
+|   |       |   +---linalg
+|   |       |   |       _umath_linalg.cp315-win_amd64.pyd
+|   |       |   |       
+|   |       |   \---_core
+|   |       |           _multiarray_umath.cp315-win_amd64.pyd
+|   |       |           
+|   |       \---numpy.libs
+|   |               libscipy_openblas64_-4e39871015dc1470c682dc512497ee22.dll
+|   |               msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll
+|   |               
+|   \---Scripts
+|           python.exe
+|           
++---backend
+|   |   config.py
+|   |   server.py
+|   |   __init__.py
+|   |   
+|   +---agents
+|   |   |   chief_geologist.py
+|   |   |   contact_agent.py
+|   |   |   fault_agent.py
+|   |   |   __init__.py
+|   |   |   
+|   |           chief_geologist.cpython-312.pyc
+|   |           chief_geologist.cpython-315.pyc
+|   |           contact_agent.cpython-312.pyc
+|   |           contact_agent.cpython-315.pyc
+|   |           fault_agent.cpython-312.pyc
+|   |           fault_agent.cpython-315.pyc
+|   |           __init__.cpython-312.pyc
+|   |           __init__.cpython-315.pyc
+|   |           
+|   +---analysis
+|   |   |   enrichment.py
+|   |   |   fault_correlation.py
+|   |   |   fault_orientation.py
+|   |   |   geological_relations.py
+|   |   |   plane_analysis.py
+|   |   |   spatial_metrics.py
+|   |   |   structure_analysis.py
+|   |   |   __init__.py
+|   |   |   
+|   |           enrichment.cpython-312.pyc
+|   |           enrichment.cpython-315.pyc
+|   |           fault_correlation.cpython-312.pyc
+|   |           fault_correlation.cpython-315.pyc
+|   |           fault_orientation.cpython-312.pyc
+|   |           fault_orientation.cpython-315.pyc
+|   |           geological_relations.cpython-312.pyc
+|   |           geological_relations.cpython-315.pyc
+|   |           plane_analysis.cpython-312.pyc
+|   |           plane_analysis.cpython-315.pyc
+|   |           spatial_metrics.cpython-312.pyc
+|   |           spatial_metrics.cpython-315.pyc
+|   |           structure_analysis.cpython-312.pyc
+|   |           structure_analysis.cpython-315.pyc
+|   |           __init__.cpython-312.pyc
+|   |           __init__.cpython-315.pyc
+|   |           
+|   +---database
+|   |   |   database.py
+|   |   |   __init__.py
+|   |   |   
+|   |           database.cpython-312.pyc
+|   |           database.cpython-315.pyc
+|   |           __init__.cpython-312.pyc
+|   |           __init__.cpython-315.pyc
+|   |           
+|   +---dxf
+|   |   |   export_json.py
+|   |   |   importer.py
+|   |   |   parser.py
+|   |   |   __init__.py
+|   |   |   
+|   |           export_json.cpython-312.pyc
+|   |           export_json.cpython-315.pyc
+|   |           importer.cpython-312.pyc
+|   |           importer.cpython-315.pyc
+|   |           __init__.cpython-312.pyc
+|   |           __init__.cpython-315.pyc
+|   |           
+|   +---loaders
+|   |   |   geology_loader.py
+|   |   |   __init__.py
+|   |   |   
+|   |           geology_loader.cpython-312.pyc
+|   |           geology_loader.cpython-315.pyc
+|   |           __init__.cpython-312.pyc
+|   |           __init__.cpython-315.pyc
+|   |           
+|   +---models
+|   |   |   contact.py
+|   |   |   fault.py
+|   |   |   feature.py
+|   |   |   __init__.py
+|   |   |   
+|   |           contact.cpython-312.pyc
+|   |           contact.cpython-315.pyc
+|   |           fault.cpython-312.pyc
+|   |           fault.cpython-314.pyc
+|   |           fault.cpython-315.pyc
+|   |           feature.cpython-312.pyc
+|   |           feature.cpython-315.pyc
+|   |           __init__.cpython-312.pyc
+|   |           __init__.cpython-315.pyc
+|   |           
+|           config.cpython-312.pyc
+|           config.cpython-315.pyc
+|           server.cpython-312.pyc
+|           server.cpython-315.pyc
+|           __init__.cpython-312.pyc
+|           __init__.cpython-315.pyc
+|           
++---data
+|       contacts.json
+|       faults.json
+|       geology.sqlite3
+|       
++---docs
+|       architecture.md
+|       data_model.md
+|       pca_algorithm.md
+|       
++---frontend
+|   |   index.html
+|   |   
+|   +---css
+|   |       style.css
+|   |       
+|   +---js
+|   |   |   app.js
+|   |   |   
+|   |   \---vendor
+|   |           plotly.LICENSE
+|   |           plotly.min.js
+|   |           
+|   \---raster
+|           index.html
+|           
++---samples
+|       fay_gruplu.dxf
+|       fay_gruplu.dxf.txt
+|       har1.jpeg
+|       har2.jpeg
+|       har3.jpeg
+|       kontak_gruplu.dxf
+|       kontak_gruplu.dxf.txt
+|       
+\---tests
+    |   ilk_test.py
+    |   test_analysis.py
+    |   test_attributes.py
+    |   test_contacts_export.py
+    |   test_database.py
+    |   test_dataset_stats.py
+    |   test_deterministic_agents.py
+    |   test_dxf_importer.py
+    |   test_enrichment.py
+    |   test_fault.py
+    |   test_fault_correlation.py
+    |   test_fault_field_export.py
+    |   test_fault_geometry.py
+    |   test_frontend.py
+    |   test_geological_relations.py
+    |   test_geometry.py
+    |   test_layer.py
+    |   test_loader.py
+    |   test_models.py
+    |   test_orientation_validation.py
+    |   test_plane_analysis.py
+    |   test_plane_input.py
+    |   test_polyline.py
+    |   test_server.py
+    |   test_z.py
+    |   
+            ilk_test.cpython-312-pytest-9.2.0.pyc
+            ilk_test.cpython-315-pytest-9.2.0.pyc
+            test_analysis.cpython-312-pytest-9.2.0.pyc
+            test_analysis.cpython-315-pytest-9.2.0.pyc
+            test_attributes.cpython-312-pytest-9.2.0.pyc
+            test_attributes.cpython-315-pytest-9.2.0.pyc
+            test_contacts_export.cpython-312-pytest-9.2.0.pyc
+            test_contacts_export.cpython-312.pyc
+            test_contacts_export.cpython-315-pytest-9.2.0.pyc
+            test_database.cpython-312-pytest-9.2.0.pyc
+            test_database.cpython-312.pyc
+            test_database.cpython-315-pytest-9.2.0.pyc
+            test_dataset_stats.cpython-312-pytest-9.2.0.pyc
+            test_dataset_stats.cpython-315-pytest-9.2.0.pyc
+            test_deterministic_agents.cpython-312-pytest-9.2.0.pyc
+            test_deterministic_agents.cpython-312.pyc
+            test_deterministic_agents.cpython-315-pytest-9.2.0.pyc
+            test_dxf_importer.cpython-312-pytest-9.2.0.pyc
+            test_dxf_importer.cpython-312.pyc
+            test_dxf_importer.cpython-315-pytest-9.2.0.pyc
+            test_enrichment.cpython-312-pytest-9.2.0.pyc
+            test_enrichment.cpython-315-pytest-9.2.0.pyc
+            test_fault.cpython-312-pytest-9.2.0.pyc
+            test_fault.cpython-315-pytest-9.2.0.pyc
+            test_fault_correlation.cpython-312-pytest-9.2.0.pyc
+            test_fault_correlation.cpython-312.pyc
+            test_fault_correlation.cpython-315-pytest-9.2.0.pyc
+            test_fault_field_export.cpython-312-pytest-9.2.0.pyc
+            test_fault_field_export.cpython-315-pytest-9.2.0.pyc
+            test_fault_geometry.cpython-312-pytest-9.2.0.pyc
+            test_fault_geometry.cpython-315-pytest-9.2.0.pyc
+            test_frontend.cpython-312-pytest-9.2.0.pyc
+            test_frontend.cpython-315-pytest-9.2.0.pyc
+            test_geological_relations.cpython-312-pytest-9.2.0.pyc
+            test_geological_relations.cpython-312.pyc
+            test_geological_relations.cpython-315-pytest-9.2.0.pyc
+            test_geometry.cpython-312-pytest-9.2.0.pyc
+            test_geometry.cpython-315-pytest-9.2.0.pyc
+            test_layer.cpython-312-pytest-9.2.0.pyc
+            test_layer.cpython-315-pytest-9.2.0.pyc
+            test_loader.cpython-312-pytest-9.2.0.pyc
+            test_loader.cpython-315-pytest-9.2.0.pyc
+            test_models.cpython-312-pytest-9.2.0.pyc
+            test_models.cpython-315-pytest-9.2.0.pyc
+            test_orientation_validation.cpython-312-pytest-9.2.0.pyc
+            test_orientation_validation.cpython-312.pyc
+            test_orientation_validation.cpython-315-pytest-9.2.0.pyc
+            test_plane_analysis.cpython-312-pytest-9.2.0.pyc
+            test_plane_analysis.cpython-312.pyc
+            test_plane_analysis.cpython-315-pytest-9.2.0.pyc
+            test_plane_input.cpython-312-pytest-9.2.0.pyc
+            test_plane_input.cpython-315-pytest-9.2.0.pyc
+            test_polyline.cpython-312-pytest-9.2.0.pyc
+            test_polyline.cpython-315-pytest-9.2.0.pyc
+            test_server.cpython-312-pytest-9.2.0.pyc
+            test_server.cpython-312.pyc
+            test_z.cpython-312-pytest-9.2.0.pyc
+            test_z.cpython-315-pytest-9.2.0.pyc
+            

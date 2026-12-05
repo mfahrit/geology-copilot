@@ -28,6 +28,8 @@ class FrontendPresentationTests(unittest.TestCase):
         self.assertIn("/js/vendor/plotly.min.js", page.scripts)
         self.assertIn("/js/app.js", page.scripts)
         self.assertNotIn("https://", html)
+        self.assertIn('data-tab="raster-view"', html)
+        self.assertIn('data-src="/raster/index.html"', html)
         self.assertTrue(
             {
                 "scene",
@@ -39,8 +41,18 @@ class FrontendPresentationTests(unittest.TestCase):
                 "candidate-detail",
                 "report-view",
                 "report-summary",
+                "raster-view",
+                "raster-frame",
             }.issubset(page.ids)
         )
+
+        raster_html = (config.FRONTEND_DIR / "raster" / "index.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("OCR ile değerleri oku", raster_html)
+        self.assertIn("DXF indir", raster_html)
+        self.assertNotIn("/js/app.js", raster_html)
+        self.assertNotIn("plotly", raster_html.lower())
 
         plotly_path = config.FRONTEND_DIR / "js" / "vendor" / "plotly.min.js"
         license_path = config.FRONTEND_DIR / "js" / "vendor" / "plotly.LICENSE"

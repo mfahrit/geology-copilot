@@ -18,6 +18,13 @@ from backend.database.database import (
     save_review,
 )
 from backend.loaders.geology_loader import load_geology
+from backend.modeling.implicit_engine import ImplicitModelEngine
+from backend.modeling.mesh_serializer import (
+    serialize_model,
+    summarize_fault_contact_intersections,
+)
+from backend.models.contact import Contact
+from backend.models.fault import Fault
 
 
 _STATIC_FILES = {
@@ -28,9 +35,11 @@ _STATIC_FILES = {
     "/js/vendor/plotly.min.js": (
         config.FRONTEND_DIR / "js" / "vendor" / "plotly.min.js"
     ),
+    "/raster/index.html": config.FRONTEND_DIR / "raster" / "index.html",
 }
 
 _GZIP_CACHE = {}
+_IMPLICIT_MODEL = None
 
 
 def _sanitize_json(value):
@@ -64,6 +73,126 @@ def refresh_project_data():
         fault_contact_candidates,
     )
     return len(faults), len(contacts)
+
+
+def build_implicit_model_result(project_data, payload=None, *, store=True):
+    """Run the headless model for the full site or a requested ROI.
+
+    The serialized meshes and fault-contact intersection summary are cached
+    for ``GET /api/model/meshes`` and for the chief geologist report.
+    """
+    global _IMPLICIT_MODEL
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    if not isinstance(project_data, dict):
+        raise ValueError("Project data must be an object.")
+
+    interpolator = payload.get("interpolator", "FDI")
+    engine = ImplicitModelEngine(interpolator=interpolator)
+    faults, contacts = _model_features(project_data.get("features") or [])
+    model = engine.build(
+        faults=faults,
+        contacts=contacts,
+        roi_bbox=_roi_bbox(payload.get("roi_bbox")),
+    )
+    serialized = serialize_model(model)
+    intersections = summarize_fault_contact_intersections(serialized["meshes"])
+    result = {
+        "built": True,
+        "interpolator": engine.interpolator,
+        "roi_bbox": _roi_bbox(payload.get("roi_bbox")),
+        "origin": [float(value) for value in model.bounding_box.origin],
+        "maximum": [float(value) for value in model.bounding_box.maximum],
+        "added_faults": list(engine.added_faults),
+        "added_contacts": list(engine.added_contacts),
+        "skipped": list(engine.skipped),
+        "mesh_count": len(serialized["meshes"]),
+        "intersection_count": sum(pair["intersects"] for pair in intersections),
+        "intersections": intersections,
+    }
+    cached = {
+        "built": True,
+        "meshes": serialized["meshes"],
+        "intersections": intersections,
+        "summary": result,
+    }
+    if store:
+        _IMPLICIT_MODEL = cached
+    return result
+
+
+def implicit_model_meshes():
+    """Return the cached mesh payload, or None when no model has been built."""
+    if _IMPLICIT_MODEL is None:
+        return None
+    return {
+        "built": True,
+        "meshes": _IMPLICIT_MODEL["meshes"],
+        "intersections": _IMPLICIT_MODEL["intersections"],
+    }
+
+
+def project_data_for_report():
+    """Project data plus the cached implicit intersection summary."""
+    data = get_project_data()
+    if _IMPLICIT_MODEL is None:
+        return data
+    enriched = dict(data)
+    enriched["implicit_model"] = {
+        "built": True,
+        "intersections": _IMPLICIT_MODEL["intersections"],
+    }
+    return enriched
+
+
+def _roi_bbox(value):
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) != 6:
+        raise ValueError("roi_bbox must contain six numbers.")
+    roi = []
+    for component in value:
+        if isinstance(component, bool) or not isinstance(component, (int, float)):
+            raise ValueError("roi_bbox must contain six numbers.")
+        if not math.isfinite(component):
+            raise ValueError("roi_bbox must contain finite numbers.")
+        roi.append(float(component))
+    if roi[0] > roi[3] or roi[1] > roi[4] or roi[2] > roi[5]:
+        raise ValueError("roi_bbox minimums must not exceed maximums.")
+    return tuple(roi)
+
+
+def _model_features(features):
+    if not isinstance(features, list):
+        raise ValueError("Project features must be a list.")
+    faults = []
+    contacts = []
+    for feature in features:
+        if not isinstance(feature, dict):
+            raise ValueError("Each project feature must be an object.")
+        kind = feature.get("type")
+        geometry = feature.get("geometry") or {"points": []}
+        common = {
+            "layer": feature.get("layer") or "",
+            "source_file": feature.get("source_file") or "project",
+            "geometry": geometry,
+            "attributes": feature.get("attributes") or {},
+            "relations": feature.get("relations") or [],
+            "spatial_reference": feature.get("spatial_reference"),
+        }
+        if kind == "Fault":
+            faults.append(Fault(fault_id=feature.get("id"), **common))
+        elif kind == "Contact":
+            contacts.append(
+                Contact(
+                    contact_id=feature.get("id"),
+                    geological_context=feature.get("geological_context"),
+                    **common,
+                )
+            )
+    return faults, contacts
 
 
 class GeologyRequestHandler(BaseHTTPRequestHandler):
@@ -131,7 +260,17 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
             self._send_json(get_project_data())
             return
         if route == "/api/report":
-            self._send_json(build_chief_geologist_report(get_project_data()))
+            self._send_json(build_chief_geologist_report(project_data_for_report()))
+            return
+        if route == "/api/model/meshes":
+            meshes = implicit_model_meshes()
+            if meshes is None:
+                self._send_json(
+                    {"error": "Implicit model has not been built."},
+                    status=404,
+                )
+                return
+            self._send_json(meshes)
             return
 
         static_path = _STATIC_FILES.get(route)
@@ -188,6 +327,12 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                     context=payload.get("context"),
                 )
                 self._send_json({"saved": True, "context": result})
+                return
+
+            if route == "/api/model/build":
+                self._send_json(
+                    build_implicit_model_result(get_project_data(), payload)
+                )
                 return
 
             self.send_error(404)

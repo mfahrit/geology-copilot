@@ -1,3 +1,22 @@
-.roo
-dist_portable
+# Python ve Sanal Ortamlar
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Taşınabilir Paketler ve Arşivler
+dist_portable/
 dist_portable.7z
+*.zip
+*.7z
+
+# Büyük Veri ve Veritabanı Dosyaları (İsteğe bağlı olarak küçük örnek JSON'ları tutar)
+data/*.sqlite3
+data/*.dxf
+
+# IDE ve Geçici Dosyalar
+.roo/
+.cursor/
+*.log

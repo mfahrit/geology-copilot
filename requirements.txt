@@ -1,1 +1,6 @@
-ezdxf, numpy, pytest
+ezdxf
+numpy
+pytest
+scipy
+pandas
+LoopStructural>=1.12.0,<2
