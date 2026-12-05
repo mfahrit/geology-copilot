@@ -13,6 +13,7 @@ from backend.models.fault import Fault
 
 PRIORITY_1_SAME_LEVEL = "PRIORITY_1_SAME_LEVEL_CONTINUATION"
 PRIORITY_2_CROSS_LEVEL = "PRIORITY_2_CROSS_LEVEL_CONTINUATION"
+PRIORITY_3_STEP_LEVEL = "PRIORITY_3_STEP_LEVEL"
 PRIORITY_LEAVE_TO_GEOLOGIST = "LEAVE_TO_GEOLOGIST"
 
 _PRIORITY_RANK = {
@@ -21,8 +22,9 @@ _PRIORITY_RANK = {
     "HIGH_PROBABILITY_CONTINUATION": 0,
     PRIORITY_2_CROSS_LEVEL: 1,
     "PRIORITY_2_CROSS_LEVEL": 1,
-    PRIORITY_LEAVE_TO_GEOLOGIST: 2,
-    "UNPRIORITIZED": 2,
+    PRIORITY_3_STEP_LEVEL: 2,
+    PRIORITY_LEAVE_TO_GEOLOGIST: 3,
+    "UNPRIORITIZED": 3,
 }
 
 _SAME_LEVEL_MAX_Z_DIFF_M = 4.0
@@ -33,8 +35,8 @@ _MAX_DIP_DIFFERENCE_DEG = 20.0
 
 
 def priority_rank(priority_tier: str) -> int:
-    """Return deterministic sort rank (0=Priority 1, 1=Priority 2, 2=Distant)."""
-    return _PRIORITY_RANK.get(priority_tier, 2)
+    """Return deterministic sort rank (0=same level, 1=next band, 2=wider band, 3=distant)."""
+    return _PRIORITY_RANK.get(priority_tier, 3)
 
 
 def is_high_priority_tier(priority_tier: str) -> bool:

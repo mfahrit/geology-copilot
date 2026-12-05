@@ -5,20 +5,8 @@ import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from itertools import combinations
-from collections import defaultdict
-
 from backend import config
 from backend.agents.chief_geologist import build_chief_geologist_report
-from backend.analysis.fault_correlation import (
-    compare_faults,
-    generate_fault_candidates,
-    priority_rank,
-)
-from backend.analysis.geological_relations import (
-    generate_fault_contact_candidates,
-    geometric_relation_rank,
-)
 from backend.database.database import (
     get_project_data,
     replace_project_data,
@@ -32,7 +20,15 @@ from backend.dxf.dxf_import import (
     parse_multipart_files,
 )
 from backend.loaders.geology_loader import load_geology
-from backend.modeling.implicit_engine import ImplicitModelEngine
+from backend.modeling.implicit_engine import ImplicitModelEngine, point_in_roi
+from backend.modeling.level_association import (
+    associate_fault_contacts,
+    associate_faults,
+)
+from backend.modeling.trace_grouping import (
+    merge_coincident_endpoints,
+    select_model_traces,
+)
 from backend.modeling.mesh_serializer import (
     serialize_model,
     summarize_fault_contact_intersections,
@@ -73,112 +69,17 @@ class GeologyThreadingHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
-_FULL_PAIR_LIMIT = 250
-_NEIGHBOR_CELL_M = 30.0
-
-
 def refresh_project_data():
     faults, contacts = load_geology()
-    if len(faults) <= _FULL_PAIR_LIMIT and len(contacts) <= _FULL_PAIR_LIMIT:
-        fault_candidates = generate_fault_candidates(faults)
-        fault_contact_candidates = generate_fault_contact_candidates(
-            faults,
-            contacts,
-        )
-    else:
-        fault_candidates = _nearby_fault_candidates(faults)
-        fault_contact_candidates = _nearby_fault_contact_candidates(
-            faults,
-            contacts,
-        )
+    faults = merge_coincident_endpoints(faults, Fault)
+    contacts = merge_coincident_endpoints(contacts, Contact)
     replace_project_data(
         faults,
         contacts,
-        fault_candidates,
-        fault_contact_candidates,
+        associate_faults(faults),
+        associate_fault_contacts(faults, contacts),
     )
     return len(faults), len(contacts)
-
-
-def _cell_keys(feature):
-    points = feature.points
-    xs = [point[0] for point in points]
-    ys = [point[1] for point in points]
-    zs = [point[2] for point in points]
-    x0 = math.floor((min(xs) - _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
-    x1 = math.floor((max(xs) + _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
-    y0 = math.floor((min(ys) - _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
-    y1 = math.floor((max(ys) + _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
-    z0 = math.floor((min(zs) - _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
-    z1 = math.floor((max(zs) + _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
-    return [
-        (ix, iy, iz)
-        for ix in range(x0, x1 + 1)
-        for iy in range(y0, y1 + 1)
-        for iz in range(z0, z1 + 1)
-    ]
-
-
-def _index_features(features):
-    cells = defaultdict(list)
-    for index, feature in enumerate(features):
-        for key in _cell_keys(feature):
-            cells[key].append(index)
-    return cells
-
-
-def _nearby_fault_candidates(faults):
-    plane_faults = [
-        fault for fault in faults if not fault.attributes.get("is_single_trace")
-    ]
-    if len({fault.id for fault in plane_faults}) != len(plane_faults):
-        raise ValueError("Fault IDs must be unique for candidate generation.")
-    cells = _index_features(plane_faults)
-    seen = set()
-    candidates = []
-    for indexes in cells.values():
-        for first, second in combinations(indexes, 2):
-            key = (first, second) if first < second else (second, first)
-            if key in seen:
-                continue
-            seen.add(key)
-            candidates.append(compare_faults(plane_faults[key[0]], plane_faults[key[1]]))
-    return sorted(
-        candidates,
-        key=lambda candidate: (
-            priority_rank(candidate["priority_tier"]),
-            candidate["fault_a"],
-            candidate["fault_b"],
-        ),
-    )
-
-
-def _nearby_fault_contact_candidates(faults, contacts):
-    fault_cells = _index_features(faults)
-    candidates = []
-    seen = set()
-    for contact_index, contact in enumerate(contacts):
-        neighbor_indexes = set()
-        for key in _cell_keys(contact):
-            neighbor_indexes.update(fault_cells.get(key, ()))
-        if not neighbor_indexes:
-            continue
-        nearby_faults = [faults[index] for index in sorted(neighbor_indexes)]
-        for candidate in generate_fault_contact_candidates(nearby_faults, [contact]):
-            pair = (candidate["fault_id"], candidate["contact_id"])
-            if pair in seen:
-                continue
-            seen.add(pair)
-            candidates.append(candidate)
-    return sorted(
-        candidates,
-        key=lambda candidate: (
-            priority_rank(candidate["priority_tier"]),
-            geometric_relation_rank(candidate["geometric_relation"]),
-            candidate["fault_id"],
-            candidate["contact_id"],
-        ),
-    )
 
 
 def build_implicit_model_result(project_data, payload=None, *, store=True):
@@ -197,20 +98,32 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
 
     interpolator = payload.get("interpolator", "FDI")
     engine = ImplicitModelEngine(interpolator=interpolator)
+    roi = _roi_bbox(payload.get("roi_bbox"))
     faults, contacts = _model_features(project_data.get("features") or [])
+    faults = [feature for feature in faults if _hits_roi(feature, roi)]
+    contacts = [feature for feature in contacts if _hits_roi(feature, roi)]
+    faults, contacts, grouping = select_model_traces(faults, contacts)
+    if not faults and not contacts:
+        raise ValueError(
+            "Seçilen bölgede örtük yüzeye yetecek gruplanmış fay veya kontak yok."
+        )
     model = engine.build(
         faults=faults,
         contacts=contacts,
-        roi_bbox=_roi_bbox(payload.get("roi_bbox")),
+        roi_bbox=roi,
     )
     serialized = serialize_model(model)
     intersections = summarize_fault_contact_intersections(serialized["meshes"])
     result = {
         "built": True,
         "interpolator": engine.interpolator,
-        "roi_bbox": _roi_bbox(payload.get("roi_bbox")),
+        "roi_bbox": roi,
         "origin": [float(value) for value in model.bounding_box.origin],
         "maximum": [float(value) for value in model.bounding_box.maximum],
+        "input_fault_count": grouping["input_faults"],
+        "input_contact_count": grouping["input_contacts"],
+        "modeled_fault_count": grouping["modeled_faults"],
+        "modeled_contact_count": grouping["modeled_contacts"],
         "added_faults": list(engine.added_faults),
         "added_contacts": list(engine.added_contacts),
         "skipped": list(engine.skipped),
@@ -251,6 +164,12 @@ def project_data_for_report():
         "intersections": _IMPLICIT_MODEL["intersections"],
     }
     return enriched
+
+
+def _hits_roi(feature, roi):
+    if roi is None:
+        return True
+    return any(point_in_roi(point, roi) for point in feature.points)
 
 
 def _roi_bbox(value):

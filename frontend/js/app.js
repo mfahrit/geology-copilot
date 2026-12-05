@@ -351,9 +351,12 @@
       state.modelMeshes = await requestJson("/api/model/meshes");
       state.showModelMeshes = true;
       await renderScene();
+      const grouped = summary.input_fault_count > summary.modeled_fault_count
+        ? ` Uçları çakışan izler birleştirildi. Yüzey: en uzun ${summary.modeled_fault_count} / ${summary.input_fault_count} fay.`
+        : "";
       setStatus(
         `3B yüzeyler hazır: ${summary.mesh_count} mesh · ` +
-        `${summary.intersection_count} fay–kontak kesişimi.`,
+        `${summary.intersection_count} fay–kontak kesişimi.${grouped}`,
       );
     } catch (error) {
       setStatus(`3B yüzeyler üretilemedi: ${error.message}`, true);
@@ -501,6 +504,12 @@
       label: "2. Sıra: Alt-Üst Kat Devam",
       badgeClass: "priority-2",
       rank: 2,
+      isDistant: false,
+    },
+    PRIORITY_3_STEP_LEVEL: {
+      label: "3. Sıra: Kademeli Kot",
+      badgeClass: "priority-2",
+      rank: 3,
       isDistant: false,
     },
     HIGH_PROBABILITY_CONTINUATION: {
@@ -762,6 +771,15 @@
       Number.isFinite(evidence.plane_to_centroid_distance_m)
         ? `${formatNumber(evidence.plane_to_centroid_distance_m)} m`
         : "—",
+    );
+    addMetric(
+      metrics,
+      "Kot aşaması",
+      {
+        same_level: "Aynı kat (±6 m)",
+        band_6_20: "Ara kot (6–20 m)",
+        band_20_40: "Geniş kot (20–40 m)",
+      }[evidence.level_stage] || "—",
     );
     addMetric(
       metrics,
