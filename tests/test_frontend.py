@@ -33,6 +33,9 @@ class FrontendPresentationTests(unittest.TestCase):
         self.assertTrue(
             {
                 "scene",
+                "import-fault-dxf",
+                "import-contact-dxf",
+                "import-dxf",
                 "show-main-faults",
                 "show-single-traces",
                 "show-contacts",

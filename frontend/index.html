@@ -30,9 +30,18 @@
           <div class="panel-heading">
             <div>
               <h2>3B jeolojik sahne</h2>
-              <p>Easting, Northing ve gerçek kot (RL); döndürmek için sürükleyin.</p>
+              <p id="scene-source">Kaynak seçilmedi. Büyük saha için fay ve kontak DXF dosyalarını açın.</p>
             </div>
-            <button id="reset-camera" class="secondary-button" type="button">Tüm geometriye dön</button>
+            <div class="heading-actions">
+              <label class="file-pick">Fay DXF
+                <input id="import-fault-dxf" type="file" accept=".dxf,.DXF,application/dxf">
+              </label>
+              <label class="file-pick">Kontak DXF
+                <input id="import-contact-dxf" type="file" accept=".dxf,.DXF,application/dxf">
+              </label>
+              <button id="import-dxf" class="secondary-button" type="button">DXF aç</button>
+              <button id="reset-camera" class="secondary-button" type="button">Tüm geometriye dön</button>
+            </div>
           </div>
 
           <div class="view-controls" aria-label="Sahne katmanları">

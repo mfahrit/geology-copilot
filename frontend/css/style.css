@@ -172,6 +172,28 @@ h2 {
   margin-bottom: 0.85rem;
 }
 
+.heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 46rem;
+}
+
+.file-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.file-pick input[type="file"] {
+  max-width: 12rem;
+  color: #dce8e7;
+}
+
 .view-controls {
   display: flex;
   flex-wrap: wrap;

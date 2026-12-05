@@ -5,17 +5,31 @@ import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
+from itertools import combinations
+from collections import defaultdict
+
 from backend import config
 from backend.agents.chief_geologist import build_chief_geologist_report
-from backend.analysis.fault_correlation import generate_fault_candidates
+from backend.analysis.fault_correlation import (
+    compare_faults,
+    generate_fault_candidates,
+    priority_rank,
+)
 from backend.analysis.geological_relations import (
     generate_fault_contact_candidates,
+    geometric_relation_rank,
 )
 from backend.database.database import (
     get_project_data,
     replace_project_data,
     save_contact_context,
     save_review,
+)
+from backend.dxf.dxf_import import (
+    MAX_DXF_BYTES,
+    apply_saved_dxf_sources,
+    import_project_dxf,
+    parse_multipart_files,
 )
 from backend.loaders.geology_loader import load_geology
 from backend.modeling.implicit_engine import ImplicitModelEngine
@@ -59,13 +73,24 @@ class GeologyThreadingHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
+_FULL_PAIR_LIMIT = 250
+_NEIGHBOR_CELL_M = 30.0
+
+
 def refresh_project_data():
     faults, contacts = load_geology()
-    fault_candidates = generate_fault_candidates(faults)
-    fault_contact_candidates = generate_fault_contact_candidates(
-        faults,
-        contacts,
-    )
+    if len(faults) <= _FULL_PAIR_LIMIT and len(contacts) <= _FULL_PAIR_LIMIT:
+        fault_candidates = generate_fault_candidates(faults)
+        fault_contact_candidates = generate_fault_contact_candidates(
+            faults,
+            contacts,
+        )
+    else:
+        fault_candidates = _nearby_fault_candidates(faults)
+        fault_contact_candidates = _nearby_fault_contact_candidates(
+            faults,
+            contacts,
+        )
     replace_project_data(
         faults,
         contacts,
@@ -73,6 +98,87 @@ def refresh_project_data():
         fault_contact_candidates,
     )
     return len(faults), len(contacts)
+
+
+def _cell_keys(feature):
+    points = feature.points
+    xs = [point[0] for point in points]
+    ys = [point[1] for point in points]
+    zs = [point[2] for point in points]
+    x0 = math.floor((min(xs) - _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
+    x1 = math.floor((max(xs) + _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
+    y0 = math.floor((min(ys) - _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
+    y1 = math.floor((max(ys) + _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
+    z0 = math.floor((min(zs) - _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
+    z1 = math.floor((max(zs) + _NEIGHBOR_CELL_M) / _NEIGHBOR_CELL_M)
+    return [
+        (ix, iy, iz)
+        for ix in range(x0, x1 + 1)
+        for iy in range(y0, y1 + 1)
+        for iz in range(z0, z1 + 1)
+    ]
+
+
+def _index_features(features):
+    cells = defaultdict(list)
+    for index, feature in enumerate(features):
+        for key in _cell_keys(feature):
+            cells[key].append(index)
+    return cells
+
+
+def _nearby_fault_candidates(faults):
+    plane_faults = [
+        fault for fault in faults if not fault.attributes.get("is_single_trace")
+    ]
+    if len({fault.id for fault in plane_faults}) != len(plane_faults):
+        raise ValueError("Fault IDs must be unique for candidate generation.")
+    cells = _index_features(plane_faults)
+    seen = set()
+    candidates = []
+    for indexes in cells.values():
+        for first, second in combinations(indexes, 2):
+            key = (first, second) if first < second else (second, first)
+            if key in seen:
+                continue
+            seen.add(key)
+            candidates.append(compare_faults(plane_faults[key[0]], plane_faults[key[1]]))
+    return sorted(
+        candidates,
+        key=lambda candidate: (
+            priority_rank(candidate["priority_tier"]),
+            candidate["fault_a"],
+            candidate["fault_b"],
+        ),
+    )
+
+
+def _nearby_fault_contact_candidates(faults, contacts):
+    fault_cells = _index_features(faults)
+    candidates = []
+    seen = set()
+    for contact_index, contact in enumerate(contacts):
+        neighbor_indexes = set()
+        for key in _cell_keys(contact):
+            neighbor_indexes.update(fault_cells.get(key, ()))
+        if not neighbor_indexes:
+            continue
+        nearby_faults = [faults[index] for index in sorted(neighbor_indexes)]
+        for candidate in generate_fault_contact_candidates(nearby_faults, [contact]):
+            pair = (candidate["fault_id"], candidate["contact_id"])
+            if pair in seen:
+                continue
+            seen.add(pair)
+            candidates.append(candidate)
+    return sorted(
+        candidates,
+        key=lambda candidate: (
+            priority_rank(candidate["priority_tier"]),
+            geometric_relation_rank(candidate["geometric_relation"]),
+            candidate["fault_id"],
+            candidate["contact_id"],
+        ),
+    )
 
 
 def build_implicit_model_result(project_data, payload=None, *, store=True):
@@ -286,7 +392,11 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
         ):
             content_type = f"{content_type}; charset=utf-8"
 
-        cache_key = str(static_path)
+        cache_key = (
+            str(static_path),
+            static_path.stat().st_mtime_ns,
+            static_path.stat().st_size,
+        )
         if cache_key not in _GZIP_CACHE:
             raw = static_path.read_bytes()
             _GZIP_CACHE[cache_key] = (raw, gzip.compress(raw, compresslevel=6))
@@ -297,18 +407,44 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(gz_bytes)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self._write_chunked(gz_bytes)
         else:
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(raw_bytes)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self._write_chunked(raw_bytes)
+
+    def _read_limited_body(self, limit):
+        content_length = self.headers.get("Content-Length")
+        if content_length is None:
+            raise ValueError("Content-Length is required.")
+        try:
+            size = int(content_length)
+        except ValueError as error:
+            raise ValueError("Content-Length must be an integer.") from error
+        if size < 1 or size > limit:
+            raise ValueError(f"Request body must be between 1 and {limit} bytes.")
+        return self.rfile.read(size)
 
     def do_POST(self):
         route = urlsplit(self.path).path
         try:
+            if route == "/api/import/dxf":
+                body = self._read_limited_body(MAX_DXF_BYTES)
+                files = parse_multipart_files(
+                    body,
+                    self.headers.get("Content-Type", ""),
+                )
+                result = import_project_dxf(files)
+                global _IMPLICIT_MODEL
+                _IMPLICIT_MODEL = None
+                self._send_json(result)
+                return
+
             payload = self._read_json()
             if route == "/api/reviews":
                 save_review(
@@ -341,6 +477,7 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
 
 
 def serve():
+    apply_saved_dxf_sources()
     fault_count, contact_count = refresh_project_data()
     server = GeologyThreadingHTTPServer(
         (config.SERVER_HOST, config.SERVER_PORT),

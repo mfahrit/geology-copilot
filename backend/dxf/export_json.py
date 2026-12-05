@@ -1,6 +1,7 @@
 import json
 import math
 import re
+from collections import defaultdict
 
 import ezdxf
 
@@ -15,6 +16,7 @@ _FAULT_LABEL_LAYER = "FAY_ETIKET"
 _FAULT_PLANE_LAYER = "FAY_HAT"
 _SINGLE_TRACE_LAYER = "FAY_TEKIL"
 _FAULT_LABEL_TOLERANCE_M = 0.05
+_LINE_JOIN_TOLERANCE_M = 0.05
 _FAULT_LABEL_PATTERN = re.compile(
     r"^\s*(?P<code>\S+)\s+"
     r"(?P<strike>[+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*/\s*"
@@ -208,6 +210,139 @@ def _fault_label_attributes(document, entities):
     return matches
 
 
+def _line_points(entity, round_coordinates=False):
+    points = [
+        [entity.dxf.start.x, entity.dxf.start.y, entity.dxf.start.z],
+        [entity.dxf.end.x, entity.dxf.end.y, entity.dxf.end.z],
+    ]
+    _validate_points(points, entity.dxftype(), entity.dxf.layer)
+    if round_coordinates:
+        return [[round(value, 2) for value in point] for point in points]
+    return points
+
+
+def _chain_line_segments(segments):
+    """Join LINE entities that meet at an endpoint into polylines.
+
+    A vertex used by exactly two segments is an interior joint. Junctions
+    stay broken so a branch does not become one self-overlapping trace.
+    """
+    if not segments:
+        return []
+    tolerance = _LINE_JOIN_TOLERANCE_M
+
+    def endpoint_key(point):
+        return (
+            round(point[0] / tolerance),
+            round(point[1] / tolerance),
+            round(point[2] / tolerance),
+        )
+
+    uses = defaultdict(list)
+    for index, segment in enumerate(segments):
+        uses[endpoint_key(segment[0])].append((index, 0))
+        uses[endpoint_key(segment[1])].append((index, 1))
+    link = {}
+    for group in uses.values():
+        if len(group) == 2 and group[0][0] != group[1][0]:
+            link[group[0]] = group[1]
+            link[group[1]] = group[0]
+
+    visited = set()
+    chains = []
+    for start_index in range(len(segments)):
+        if start_index in visited:
+            continue
+        if (start_index, 0) not in link:
+            enter_end = 0
+        elif (start_index, 1) not in link:
+            enter_end = 1
+        else:
+            enter_end = 0
+        points = []
+        segment_index = start_index
+        while True:
+            visited.add(segment_index)
+            segment = segments[segment_index]
+            if enter_end == 0:
+                ordered = segment
+                leave_end = 1
+            else:
+                ordered = [segment[1], segment[0]]
+                leave_end = 0
+            if not points:
+                points.extend(ordered)
+            else:
+                points.append(ordered[1])
+            nxt = link.get((segment_index, leave_end))
+            if nxt is None or nxt[0] in visited:
+                break
+            segment_index, enter_end = nxt
+        chains.append(points)
+    return chains
+
+
+def _feature_from_points(
+    source_path,
+    feature_type,
+    id_prefix,
+    sequence_number,
+    layer,
+    points,
+    attributes,
+    geometry_type,
+    z_source,
+):
+    feature = {
+        "id": f"{id_prefix}{sequence_number:03d}",
+        "type": feature_type,
+        "layer": layer,
+        "source_file": source_path.name,
+        "vertex_count": len(points),
+        "geometry": {
+            "type": geometry_type,
+            "points": points,
+            "z_source": z_source,
+        },
+        "spatial_reference": dict(config.SPATIAL_REFERENCE),
+        "attributes": attributes,
+        "relations": [],
+    }
+    if feature_type == "Contact":
+        feature["geological_context"] = {
+            "unit_a": None,
+            "unit_b": None,
+            "contact_type": None,
+            "stratigraphic_order": None,
+            "interpretation_status": "unclassified",
+        }
+        contact = Contact(
+            contact_id=feature["id"],
+            layer=feature["layer"],
+            source_file=feature["source_file"],
+            geometry=feature["geometry"],
+            attributes=feature["attributes"],
+            relations=feature["relations"],
+            spatial_reference=feature["spatial_reference"],
+            geological_context=feature["geological_context"],
+        )
+        enrich_feature(contact)
+        feature["attributes"] = contact.attributes
+    else:
+        fault = Fault(
+            fault_id=feature["id"],
+            layer=feature["layer"],
+            source_file=feature["source_file"],
+            geometry=feature["geometry"],
+            attributes=feature["attributes"],
+            relations=feature["relations"],
+            spatial_reference=feature["spatial_reference"],
+        )
+        enrich_feature(fault)
+        feature["attributes"] = fault.attributes
+    return feature
+
+
 def _export_features(source_path, output_path, feature_type, id_prefix, round_coordinates=False):
     document = ezdxf.readfile(source_path)
     entities = list(document.modelspace())
@@ -217,7 +352,12 @@ def _export_features(source_path, output_path, feature_type, id_prefix, round_co
         else {}
     )
     features = []
+    line_segments = defaultdict(list)
     for sequence_index, entity in enumerate(entities):
+        if entity.dxftype() == "LINE":
+            points = _line_points(entity, round_coordinates=round_coordinates)
+            line_segments[entity.dxf.layer].append(points)
+            continue
         if entity.dxftype() not in ("POLYLINE", "LWPOLYLINE"):
             continue
 
@@ -288,6 +428,27 @@ def _export_features(source_path, output_path, feature_type, id_prefix, round_co
             enrich_feature(fault)
             feature["attributes"] = fault.attributes
         features.append(feature)
+
+    for layer, segments in line_segments.items():
+        for points in _chain_line_segments(segments):
+            attributes = {}
+            if feature_type == "Fault":
+                attributes["is_single_trace"] = (
+                    layer == _SINGLE_TRACE_LAYER and len(points) == 2
+                )
+            features.append(
+                _feature_from_points(
+                    source_path,
+                    feature_type,
+                    id_prefix,
+                    len(features) + 1,
+                    layer,
+                    points,
+                    attributes,
+                    "POLYLINE",
+                    "vertex_coordinate",
+                )
+            )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as output_file:

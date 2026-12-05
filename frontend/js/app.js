@@ -1059,10 +1059,52 @@
     }
   }
 
+  async function importDxf() {
+    const faultInput = element("import-fault-dxf");
+    const contactInput = element("import-contact-dxf");
+    const faultFile = faultInput.files[0];
+    const contactFile = contactInput.files[0];
+    if (!faultFile && !contactFile) {
+      setStatus("İçe aktarmak için bir fay veya kontak DXF dosyası seçin.", true);
+      return;
+    }
+    const body = new FormData();
+    if (faultFile) {
+      body.append("fault", faultFile, faultFile.name);
+    }
+    if (contactFile) {
+      body.append("contact", contactFile, contactFile.name);
+    }
+    const button = element("import-dxf");
+    button.disabled = true;
+      setStatus("Seçilen DXF okunuyor. Büyük dosyada bu biraz sürebilir.");
+    try {
+      const result = await requestJson("/api/import/dxf", { method: "POST", body });
+      faultInput.value = "";
+      contactInput.value = "";
+      state.modelMeshes = null;
+      state.showModelMeshes = false;
+      state.selectedKey = null;
+      await loadData();
+      setStatus(
+        `DXF açıldı: ${result.fault_file} · ${result.contact_file} ` +
+        `(${result.fault_count} fay, ${result.contact_count} kontak).`,
+      );
+    } catch (error) {
+      setStatus(`DXF içe aktarılamadı: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadData() {
     try {
       state.data = await requestJson("/api/data");
       updateFeatureCounts();
+      const sourceNames = [...new Set(features().map((feature) => feature.source_file).filter(Boolean))];
+      element("scene-source").textContent = sourceNames.length
+        ? `Açık dosya: ${sourceNames.join(" · ")}`
+        : "Açık dosya yok. Fay veya kontak DXF seçin.";
       element("candidate-total").textContent = String(
         state.data.fault_candidates.length,
       );
@@ -1154,6 +1196,7 @@
       renderReportClaims();
     });
     element("refresh-report").addEventListener("click", loadReport);
+    element("import-dxf").addEventListener("click", importDxf);
     element("reset-camera").addEventListener("click", async () => {
       await renderScene();
       window.Plotly?.relayout(scene, {
