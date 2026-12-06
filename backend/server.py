@@ -1,9 +1,12 @@
 import gzip
+import io
 import json
 import math
 import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+
+import ezdxf
 
 from backend import config
 from backend.agents.chief_geologist import build_chief_geologist_report
@@ -19,16 +22,15 @@ from backend.dxf.dxf_import import (
     import_project_dxf,
     parse_multipart_files,
 )
+from backend.analysis.enrichment import enrich_feature
 from backend.loaders.geology_loader import load_geology
 from backend.modeling.implicit_engine import ImplicitModelEngine, point_in_roi
 from backend.modeling.level_association import (
+    SCALE_PROFILES,
     associate_fault_contacts,
     associate_faults,
 )
-from backend.modeling.trace_grouping import (
-    merge_coincident_endpoints,
-    select_model_traces,
-)
+from backend.modeling.trace_grouping import select_model_traces
 from backend.modeling.mesh_serializer import (
     serialize_model,
     summarize_fault_contact_intersections,
@@ -69,16 +71,24 @@ class GeologyThreadingHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
+_LIGHT_ATTRIBUTE_KEYS = (
+    "is_single_trace",
+    "field_code",
+    "strike",
+    "dip",
+    "dip_direction",
+    "orientation_status",
+    "angular_error_deg",
+    "datamine_strike",
+    "datamine_dip",
+    "datamine_dip_direction",
+)
+
+
 def refresh_project_data():
+    """Store DXF strings only. Correlation waits for POST /api/correlate."""
     faults, contacts = load_geology()
-    faults = merge_coincident_endpoints(faults, Fault)
-    contacts = merge_coincident_endpoints(contacts, Contact)
-    replace_project_data(
-        faults,
-        contacts,
-        associate_faults(faults),
-        associate_fault_contacts(faults, contacts),
-    )
+    replace_project_data(faults, contacts, [], [])
     return len(faults), len(contacts)
 
 
@@ -220,6 +230,187 @@ def _model_features(features):
     return faults, contacts
 
 
+def _finite_number(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number.")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite.")
+    return float(value)
+
+
+def _z_window(payload):
+    """Return (z, tolerance) or (None, None) when the caller did not set a level."""
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    if payload.get("z") is None:
+        return None, None
+    elevation = _finite_number(payload.get("z"), "z")
+    tolerance = _finite_number(payload.get("tolerance_m", 6), "tolerance_m")
+    if tolerance < 0:
+        raise ValueError("tolerance_m must be zero or positive.")
+    return elevation, tolerance
+
+
+def _feature_points(feature):
+    if isinstance(feature, dict):
+        geometry = feature.get("geometry") or {}
+        return geometry.get("points") or []
+    return feature.points
+
+
+def _z_bounds(feature):
+    elevations = [point[2] for point in _feature_points(feature)]
+    if not elevations:
+        return None
+    return min(elevations), max(elevations)
+
+
+def _in_z_window(feature, elevation, tolerance):
+    if elevation is None:
+        return True
+    bounds = _z_bounds(feature)
+    if bounds is None:
+        return False
+    lowest, highest = bounds
+    return highest >= elevation - tolerance and lowest <= elevation + tolerance
+
+
+def _has_orientation(feature):
+    attributes = feature.attributes or {}
+    if "datamine_strike" in attributes and "datamine_dip" in attributes:
+        return True
+    return (
+        attributes.get("orientation_status") == "computed_unvalidated"
+        and "strike" in attributes
+        and "dip" in attributes
+        and "dip_direction" in attributes
+    )
+
+
+def scene_summary(project_data):
+    """Light scene payload: identity, layer, elevation span, and the polyline."""
+    if not isinstance(project_data, dict):
+        raise ValueError("Project data must be an object.")
+    features = []
+    for feature in project_data.get("features") or []:
+        points = _feature_points(feature)
+        bounds = _z_bounds(feature)
+        attributes = feature.get("attributes") or {}
+        features.append(
+            {
+                "id": feature.get("id"),
+                "type": feature.get("type"),
+                "layer": feature.get("layer"),
+                "source_file": feature.get("source_file"),
+                "z_min": None if bounds is None else bounds[0],
+                "z_max": None if bounds is None else bounds[1],
+                "geometry": {"points": points},
+                "attributes": {
+                    key: attributes.get(key) for key in _LIGHT_ATTRIBUTE_KEYS
+                },
+            }
+        )
+    fault_candidates = project_data.get("fault_candidates") or []
+    contact_candidates = project_data.get("fault_contact_candidates") or []
+    return {
+        "features": features,
+        "fault_candidates": fault_candidates,
+        "fault_contact_candidates": contact_candidates,
+        "correlation_ready": bool(fault_candidates or contact_candidates),
+        "latest_run": project_data.get("latest_run"),
+    }
+
+
+def correlate_project(payload, database_path=None):
+    """Run correlation for the requested level and scale profile only."""
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    profile = payload.get("scale_profile") or "acik_ocak_galeri"
+    if profile not in SCALE_PROFILES:
+        raise ValueError("Bilinmeyen ölçek profili.")
+    elevation, tolerance = _z_window(payload)
+    project_data = get_project_data(database_path)
+    faults, contacts = _model_features(project_data.get("features") or [])
+    selected_faults = [
+        feature for feature in faults if _in_z_window(feature, elevation, tolerance)
+    ]
+    selected_contacts = [
+        feature
+        for feature in contacts
+        if _in_z_window(feature, elevation, tolerance)
+    ]
+    selected_faults = [
+        enrich_feature(feature) if not _has_orientation(feature) else feature
+        for feature in selected_faults
+    ]
+    selected_contacts = [
+        enrich_feature(feature) if not _has_orientation(feature) else feature
+        for feature in selected_contacts
+    ]
+    fault_candidates = associate_faults(selected_faults, scale_profile=profile)
+    contact_candidates = associate_fault_contacts(
+        selected_faults,
+        selected_contacts,
+        scale_profile=profile,
+    )
+    enriched = {feature.id: feature for feature in selected_faults + selected_contacts}
+    faults = [enriched.get(feature.id, feature) for feature in faults]
+    contacts = [enriched.get(feature.id, feature) for feature in contacts]
+    replace_project_data(
+        faults,
+        contacts,
+        fault_candidates,
+        contact_candidates,
+        database_path,
+    )
+    return {
+        "correlated": True,
+        "scale_profile": profile,
+        "z": elevation,
+        "tolerance_m": tolerance,
+        "fault_count": len(selected_faults),
+        "contact_count": len(selected_contacts),
+        "fault_candidate_count": len(fault_candidates),
+        "fault_contact_candidate_count": len(contact_candidates),
+    }
+
+
+def _dxf_layer_name(layer):
+    text = str(layer or "0").replace("\x00", "")
+    cleaned = "".join(character for character in text if character not in '<>/\\":;?*|,=`')
+    cleaned = cleaned.strip() or "0"
+    return cleaned[:255]
+
+
+def export_filtered_dxf(payload, database_path=None):
+    """Write the elevation window to a DXF of 3D polylines."""
+    elevation, tolerance = _z_window(payload)
+    if elevation is None:
+        raise ValueError("Filtreli DXF için hedef kot gerekir.")
+    selected = [
+        feature
+        for feature in get_project_data(database_path).get("features") or []
+        if _in_z_window(feature, elevation, tolerance)
+        and len(_feature_points(feature)) >= 2
+    ]
+    if not selected:
+        raise ValueError("Seçilen kot aralığında geometri yok.")
+    document = ezdxf.new("R2010")
+    modelspace = document.modelspace()
+    for feature in selected:
+        layer = _dxf_layer_name(feature.get("layer"))
+        if layer not in document.layers:
+            document.layers.add(layer)
+        points = [
+            (float(point[0]), float(point[1]), float(point[2]))
+            for point in _feature_points(feature)
+        ]
+        modelspace.add_polyline3d(points, dxfattribs={"layer": layer})
+    stream = io.StringIO()
+    document.write(stream)
+    return stream.getvalue().encode("utf-8"), len(selected)
+
+
 class GeologyRequestHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -282,7 +473,7 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if route == "/api/data":
-            self._send_json(get_project_data())
+            self._send_json(scene_summary(get_project_data()))
             return
         if route == "/api/report":
             self._send_json(build_chief_geologist_report(project_data_for_report()))
@@ -361,19 +552,27 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                 result = import_project_dxf(files)
                 global _IMPLICIT_MODEL
                 _IMPLICIT_MODEL = None
+                result["correlation"] = "deferred"
+                result["scene"] = scene_summary(get_project_data())
                 self._send_json(result)
                 return
 
             payload = self._read_json()
             if route == "/api/reviews":
-                save_review(
-                    candidate_type=payload.get("candidate_type"),
-                    candidate_id=payload.get("candidate_id"),
-                    decision=payload.get("decision"),
-                    reviewer=payload.get("reviewer", "local"),
-                    note=payload.get("note", ""),
-                )
-                self._send_json({"saved": True})
+                candidate_ids = payload.get("candidate_ids")
+                if not isinstance(candidate_ids, list) or not candidate_ids:
+                    candidate_ids = [payload.get("candidate_id")]
+                saved = 0
+                for candidate_id in candidate_ids:
+                    save_review(
+                        candidate_type=payload.get("candidate_type"),
+                        candidate_id=candidate_id,
+                        decision=payload.get("decision"),
+                        reviewer=payload.get("reviewer", "local"),
+                        note=payload.get("note", ""),
+                    )
+                    saved += 1
+                self._send_json({"saved": True, "count": saved})
                 return
 
             if route == "/api/contact-context":
@@ -388,6 +587,25 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(
                     build_implicit_model_result(get_project_data(), payload)
                 )
+                return
+
+            if route == "/api/correlate":
+                self._send_json(correlate_project(payload))
+                return
+
+            if route == "/api/export/filtered-dxf":
+                dxf_bytes, count = export_filtered_dxf(payload)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/dxf")
+                self.send_header(
+                    "Content-Disposition",
+                    'attachment; filename="filtreli-kot.dxf"',
+                )
+                self.send_header("X-Feature-Count", str(count))
+                self.send_header("Content-Length", str(len(dxf_bytes)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self._write_chunked(dxf_bytes)
                 return
 
             self.send_error(404)

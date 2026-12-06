@@ -15,6 +15,10 @@
       <p class="subhead">Fay, kontak ve korelasyon kanıtlarını çevrimdışı inceleyin.</p>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
+    <label class="view-mode">
+      <input id="view-3d" type="checkbox">
+      3B Görünüm: <span id="view-3d-label">Kapalı</span>
+    </label>
   </header>
 
   <nav class="tabs" aria-label="Ana modüller">
@@ -48,13 +52,26 @@
             <label><input id="show-main-faults" type="checkbox" checked> Ana Faylar (<span id="main-fault-count">38</span>)</label>
             <label><input id="show-single-traces" type="checkbox" checked> Tekil İzler (<span id="single-trace-count">17</span>)</label>
             <label><input id="show-contacts" type="checkbox" checked> Kontaklar (<span id="contact-count">5</span>)</label>
-            <label class="level-control">Kot Dilimi
-              <select id="level-slicer">
-                <option value="all">Tümü</option>
-                <option value="lower">~1120m Alt Kat</option>
-                <option value="upper">~1135m Üst Kat</option>
-              </select>
-            </label>
+            <fieldset id="level-slicer" class="level-control">
+              <legend>Kot dilimi</legend>
+              <label>Hedef kot (Z)
+                <input id="level-center" type="number" step="any" inputmode="decimal" placeholder="1115" title="Bakılacak katın kotu">
+              </label>
+              <label>Tolerans (± m)
+                <input id="level-tolerance" type="number" min="0" step="any" value="6" title="Hedef kotun altına ve üstüne bakılacak mesafe">
+              </label>
+              <label>Ölçek profili
+                <select id="scale-profile">
+                  <option value="acik_ocak_galeri">Açık Ocak / Galeri</option>
+                  <option value="standart_saha">Standart Saha</option>
+                  <option value="bolgesel_tektonik">Bölgesel Tektonik</option>
+                </select>
+              </label>
+              <button id="level-clear" class="secondary-button" type="button">Tümü</button>
+              <button id="correlate" class="secondary-button" type="button">Aday Korelasyonları Üret</button>
+              <button id="export-filtered-dxf" class="secondary-button" type="button">Filtreli DXF indir</button>
+              <span id="level-window">Tüm kotlar</span>
+            </fieldset>
           </div>
 
           <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>

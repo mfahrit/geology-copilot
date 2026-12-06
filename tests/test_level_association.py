@@ -39,7 +39,29 @@ class LevelAssociationTests(unittest.TestCase):
         self.assertEqual(len(candidates), 1)
         self.assertEqual(candidates[0]["priority_tier"], PRIORITY_1_SAME_LEVEL)
         self.assertEqual(candidates[0]["continuation_evidence"]["level_stage"], "same_level")
-        self.assertFalse(candidates[0]["automatic_relation"])
+        self.assertTrue(candidates[0]["automatic_relation"])
+        self.assertEqual(candidates[0]["relation_status"], "AUTO_MERGED")
+
+    def test_each_end_keeps_only_the_nearest_continuation(self):
+        segments = [
+            make_fault(
+                f"F{index}",
+                [[0.0, start, 0.0], [0.0, start + 8.0, 0.0], [0.0, start, 4.0]],
+            )
+            for index, start in enumerate((0.0, 10.0, 20.0, 30.0), start=1)
+        ]
+
+        pairs = {
+            (candidate["fault_a"], candidate["fault_b"])
+            for candidate in associate_faults(segments)
+        }
+
+        self.assertIn(("F1", "F2"), pairs)
+        self.assertIn(("F2", "F3"), pairs)
+        self.assertIn(("F3", "F4"), pairs)
+        self.assertNotIn(("F1", "F3"), pairs)
+        self.assertNotIn(("F1", "F4"), pairs)
+        self.assertNotIn(("F2", "F4"), pairs)
 
     def test_parallel_fault_at_the_same_level_stays_separate(self):
         first = make_fault("F1", [[0.0, 0.0, 0.0], [0.0, 20.0, 0.0], [0.0, 0.0, 5.0]])
@@ -48,10 +70,10 @@ class LevelAssociationTests(unittest.TestCase):
         self.assertEqual(associate_faults([first, beside]), [])
 
     def test_wide_elevation_requires_the_intermediate_step(self):
-        lower = make_fault("F1", [[0.0, 0.0, 0.0], [0.0, 15.0, 0.0], [0.0, 0.0, 6.0]])
-        partner = make_fault("F2", [[0.0, 16.0, 0.0], [0.0, 30.0, 0.0], [0.0, 16.0, 6.0]])
-        middle = make_fault("F3", [[0.0, 16.0, 14.0], [0.0, 30.0, 14.0], [0.0, 16.0, 20.0]])
-        upper = make_fault("F4", [[0.0, 16.0, 44.0], [0.0, 30.0, 44.0], [0.0, 16.0, 50.0]])
+        lower = make_fault("F1", [[0.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 6.0]])
+        partner = make_fault("F2", [[0.0, 12.0, 0.0], [0.0, 22.0, 0.0], [0.0, 12.0, 6.0]])
+        middle = make_fault("F3", [[0.0, 24.0, 14.0], [0.0, 34.0, 14.0], [0.0, 24.0, 20.0]])
+        upper = make_fault("F4", [[0.0, 36.0, 44.0], [0.0, 46.0, 44.0], [0.0, 36.0, 50.0]])
 
         without_middle = associate_faults([lower, partner, upper])
         self.assertTrue(all(item["fault_b"] != "F4" and item["fault_a"] != "F4" for item in without_middle))

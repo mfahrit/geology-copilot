@@ -3,7 +3,6 @@
 
   const PAGE_SIZE = 50;
   const REPORT_PAGE_SIZE = 40;
-  const LEVEL_BOUNDARY_M = 1127.5;
   const COLORS = {
     main: "#ff9a67",
     single: "#d3a6ff",
@@ -23,6 +22,9 @@
     modelMeshes: null,
     showModelMeshes: false,
     buildingModel: false,
+    levelClipped: false,
+    levelTimer: 0,
+    view3d: false,
   };
   const element = (id) => document.getElementById(id);
   const scene = element("scene");
@@ -68,12 +70,76 @@
       : state.data.fault_candidates;
   }
 
+  function isAutoMerged(candidate) {
+    return candidate.relation_status === "AUTO_MERGED" || candidate.automatic_relation === true;
+  }
+
+  function faultChains(candidates) {
+    const groups = new Map();
+    for (const candidate of candidates) {
+      if (isAutoMerged(candidate)) {
+        continue;
+      }
+      const chainId = candidate.chain_id || `pair:${candidate.fault_a}::${candidate.fault_b}`;
+      if (!groups.has(chainId)) {
+        groups.set(chainId, []);
+      }
+      groups.get(chainId).push(candidate);
+    }
+    return [...groups.values()].map((pairs) => {
+      const memberIds = [...new Set(
+        pairs.flatMap((pair) => pair.chain_member_ids || [pair.fault_a, pair.fault_b]),
+      )];
+      const tier = pairs
+        .slice()
+        .sort(
+          (first, second) =>
+            priorityInfo(first.priority_tier).rank - priorityInfo(second.priority_tier).rank,
+        )[0].priority_tier;
+      const chainId = pairs[0].chain_id || `pair:${pairs[0].fault_a}::${pairs[0].fault_b}`;
+      const accepted = pairs.every((pair) => pair.latest_review?.decision === "accept");
+      return {
+        chain_id: chainId,
+        candidate_id: chainId,
+        member_ids: memberIds,
+        pairs,
+        pair_ids: pairs.map(
+          (pair) => pair.candidate_id || `${pair.fault_a}::${pair.fault_b}`,
+        ),
+        priority_tier: tier,
+        latest_review: accepted ? { decision: "accept" } : null,
+        fault_a: memberIds[0],
+        fault_b: memberIds[memberIds.length - 1],
+      };
+    });
+  }
+
+  function selectedMemberIds(candidate) {
+    if (!candidate) {
+      return [];
+    }
+    if (candidate.member_ids) {
+      return candidate.member_ids;
+    }
+    if (candidate.fault_a) {
+      return [candidate.fault_a, candidate.fault_b].filter(Boolean);
+    }
+    return [candidate.fault_id, candidate.contact_id].filter(Boolean);
+  }
+
   function selectedCandidate() {
     if (!state.selectedKey) {
       return null;
     }
-    const [kind, ...idParts] = state.selectedKey.split(":");
-    const candidateId = idParts.join(":");
+    const kind = state.selectedKey.startsWith("fault_contact:")
+      ? "fault_contact"
+      : "fault_fault";
+    const candidateId = state.selectedKey.slice(kind.length + 1);
+    if (kind === "fault_fault") {
+      return faultChains(candidatesForKind(kind)).find(
+        (chain) => chain.candidate_id === candidateId,
+      ) || null;
+    }
     return candidatesForKind(kind).find(
       (candidate) => candidate.candidate_id === candidateId,
     ) || null;
@@ -83,7 +149,7 @@
     if (feature.type === "Contact") {
       return "contact";
     }
-    return feature.attributes.is_single_trace || feature.layer === "FAY_TEKIL"
+    return feature.attributes && (feature.attributes.is_single_trace || feature.layer === "FAY_TEKIL")
       ? "single"
       : "main";
   }
@@ -95,6 +161,9 @@
   }
 
   function elevationRange(feature) {
+    if (Number.isFinite(feature.z_min) && Number.isFinite(feature.z_max)) {
+      return [feature.z_min, feature.z_max];
+    }
     const zValues = feature.geometry.points.map((point) => point[2]);
     return [Math.min(...zValues), Math.max(...zValues)];
   }
@@ -123,28 +192,128 @@
     return element("show-contacts").checked;
   }
 
+  function readMeters(id) {
+    const raw = element(id).value.trim();
+    if (raw === "") {
+      return null;
+    }
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  }
+
+  function levelCorridor() {
+    const center = readMeters("level-center");
+    if (center === null) {
+      return null;
+    }
+    const below = Math.max(0, readMeters("level-tolerance") ?? 6);
+    return { zmin: center - below, zmax: center + below };
+  }
+
+  function formatMeters(value) {
+    return String(Math.round(value * 100) / 100);
+  }
+
+  function refreshLevelWindow() {
+    const corridor = levelCorridor();
+    const label = element("level-window");
+    if (!label) {
+      return;
+    }
+    label.textContent = corridor
+      ? `${formatMeters(corridor.zmin)} – ${formatMeters(corridor.zmax)} m`
+      : "Tüm kotlar";
+  }
+
   function featureVisible(feature) {
     if (!categoryEnabled(featureCategory(feature))) {
       return false;
     }
-    const level = element("level-slicer").value;
-    if (level === "all") {
+    const corridor = levelCorridor();
+    if (!corridor) {
       return true;
     }
-    const centerElevation = centroid(feature.geometry.points)[2];
-    return level === "lower"
-      ? centerElevation < LEVEL_BOUNDARY_M
-      : centerElevation >= LEVEL_BOUNDARY_M;
+    const [minimum, maximum] = elevationRange(feature);
+    return maximum >= corridor.zmin && minimum <= corridor.zmax;
+  }
+
+  function clipPolylineToZ(points, zmin, zmax) {
+    const inside = (elevation) => elevation >= zmin && elevation <= zmax;
+    const lerp = (start, end, elevation) => {
+      const span = end[2] - start[2];
+      const ratio = span === 0 ? 0 : (elevation - start[2]) / span;
+      return [
+        start[0] + (end[0] - start[0]) * ratio,
+        start[1] + (end[1] - start[1]) * ratio,
+        elevation,
+      ];
+    };
+    if (points.length < 2) {
+      return points.filter((point) => inside(point[2]));
+    }
+    const output = [];
+    let drawing = false;
+    const move = (point) => {
+      if (!drawing) {
+        if (output.length) {
+          output.push(null);
+        }
+        drawing = true;
+      }
+      const last = output[output.length - 1];
+      if (
+        last &&
+        last[0] === point[0] &&
+        last[1] === point[1] &&
+        last[2] === point[2]
+      ) {
+        return;
+      }
+      output.push(point);
+    };
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const start = points[index];
+      const end = points[index + 1];
+      const crossings = [];
+      if (start[2] !== end[2]) {
+        for (const plane of [zmin, zmax]) {
+          if ((start[2] - plane) * (end[2] - plane) < 0) {
+            crossings.push(lerp(start, end, plane));
+          }
+        }
+        crossings.sort(
+          (left, right) => Math.abs(left[2] - start[2]) - Math.abs(right[2] - start[2]),
+        );
+      }
+      const sequence = [start, ...crossings, end];
+      for (let step = 0; step < sequence.length - 1; step += 1) {
+        const from = sequence[step];
+        const to = sequence[step + 1];
+        if (inside((from[2] + to[2]) / 2)) {
+          move(from);
+          move(to);
+        } else {
+          drawing = false;
+        }
+      }
+    }
+    return output;
   }
 
   function traceForFeature(feature, color, width, name, showLegend) {
-    const points = feature.geometry.points;
+    const corridor = levelCorridor();
+    const points = corridor
+      ? clipPolylineToZ(feature.geometry.points, corridor.zmin, corridor.zmax)
+      : feature.geometry.points;
+    if (!points.length) {
+      return null;
+    }
     return {
       type: "scatter3d",
       mode: "lines",
-      x: points.map((point) => point[0]),
-      y: points.map((point) => point[1]),
-      z: points.map((point) => point[2]),
+      x: points.map((point) => (point ? point[0] : null)),
+      y: points.map((point) => (point ? point[1] : null)),
+      z: points.map((point) => (point ? point[2] : null)),
       name,
       legendgroup: featureCategory(feature),
       showlegend: showLegend,
@@ -220,22 +389,35 @@
     if (!first || !second) {
       return [];
     }
-    const firstCenter = centroid(first.geometry.points);
-    const secondCenter = centroid(second.geometry.points);
+    const members = selectedMemberIds(candidate)
+      .map((id) => featureById(id))
+      .filter(Boolean);
+    if (!state.view3d) {
+      return members.map((feature) => ({
+        type: "scattergl",
+        mode: "lines",
+        x: feature.geometry.points.map((point) => point[0]),
+        y: feature.geometry.points.map((point) => point[1]),
+        name: `Fay zinciri ${feature.id}`,
+        line: { color: COLORS.selectedA, width: 3 },
+        hoverinfo: "name",
+      }));
+    }
+    const centers = members.map((feature) => centroid(feature.geometry.points));
     const traces = [
       {
         type: "scatter3d",
         mode: "markers+text",
-        x: [firstCenter[0], secondCenter[0]],
-        y: [firstCenter[1], secondCenter[1]],
-        z: [firstCenter[2], secondCenter[2]],
-        text: [featureLabel(first), featureLabel(second)],
+        x: centers.map((center) => center[0]),
+        y: centers.map((center) => center[1]),
+        z: centers.map((center) => center[2]),
+        text: members.map((feature) => featureLabel(feature)),
         textposition: "top center",
-        name: "Seçili centroid'ler",
+        name: "Seçili zincir",
         showlegend: true,
         marker: {
           size: 7,
-          color: [COLORS.selectedA, COLORS.selectedB],
+          color: COLORS.selectedA,
           line: { color: "#10191d", width: 1 },
         },
         hovertemplate: "<b>%{text} centroid</b><br>RL: %{z:.2f} m<extra></extra>",
@@ -307,33 +489,44 @@
   }
 
   function sceneRoi() {
-    const level = element("level-slicer").value;
-    if (level === "all") {
+    const corridor = levelCorridor();
+    if (!corridor) {
       return null;
     }
-    const points = features().flatMap((feature) => feature.geometry?.points || []);
-    if (!points.length) {
+    const points = features()
+      .filter(featureVisible)
+      .flatMap((feature) => feature.geometry?.points || []);
+    if (!points.length || corridor.zmin > corridor.zmax) {
       return null;
     }
     const xs = points.map((point) => point[0]);
     const ys = points.map((point) => point[1]);
-    const zs = points.map((point) => point[2]);
-    let zmin = Math.min(...zs);
-    let zmax = Math.max(...zs);
-    if (level === "lower") {
-      zmax = Math.min(zmax, LEVEL_BOUNDARY_M);
-    } else {
-      zmin = Math.max(zmin, LEVEL_BOUNDARY_M);
-    }
-    if (zmin > zmax) {
-      return null;
-    }
-    return [Math.min(...xs), Math.min(...ys), zmin, Math.max(...xs), Math.max(...ys), zmax];
+    return [
+      Math.min(...xs),
+      Math.min(...ys),
+      corridor.zmin,
+      Math.max(...xs),
+      Math.max(...ys),
+      corridor.zmax,
+    ];
   }
 
   async function buildModelSurfaces() {
     if (state.buildingModel) {
       return;
+    }
+    if (!levelCorridor()) {
+      setStatus("3B yüzey için hedef kot girin. Yalnızca o kot aralığı modellenir.", true);
+      return;
+    }
+    state.view3d = true;
+    const toggle = element("view-3d");
+    if (toggle) {
+      toggle.checked = true;
+    }
+    const label = element("view-3d-label");
+    if (label) {
+      label.textContent = "Açık";
     }
     state.buildingModel = true;
     const button = element("build-model");
@@ -408,52 +601,166 @@
     };
   }
 
+  function planLayout() {
+    return {
+      autosize: true,
+      paper_bgcolor: "#111b1f",
+      plot_bgcolor: "#111b1f",
+      font: { color: "#dce8e7", family: "Segoe UI, Arial, sans-serif" },
+      margin: { l: 48, r: 16, t: 28, b: 40 },
+      legend: { orientation: "h", x: 0, y: 1.12 },
+      xaxis: {
+        title: "Easting (m)",
+        color: "#dce8e7",
+        gridcolor: "#34474a",
+        zerolinecolor: "#526568",
+        scaleanchor: "y",
+        scaleratio: 1,
+      },
+      yaxis: {
+        title: "Northing (m)",
+        color: "#dce8e7",
+        gridcolor: "#34474a",
+        zerolinecolor: "#526568",
+      },
+      uirevision: "geology-plan",
+    };
+  }
+
+  function appendPlanPoints(bucket, points) {
+    const drawable = points.filter((point) => point);
+    if (drawable.length < 2) {
+      return;
+    }
+    if (bucket.x.length) {
+      bucket.x.push(null);
+      bucket.y.push(null);
+    }
+    for (const point of points) {
+      if (!point) {
+        if (bucket.x.length && bucket.x[bucket.x.length - 1] !== null) {
+          bucket.x.push(null);
+          bucket.y.push(null);
+        }
+        continue;
+      }
+      bucket.x.push(point[0]);
+      bucket.y.push(point[1]);
+    }
+  }
+
+  function planTraces(visible) {
+    const corridor = levelCorridor();
+    const groups = {
+      main: { x: [], y: [], name: "Ana Faylar", color: COLORS.main },
+      single: { x: [], y: [], name: "Tekil İzler", color: COLORS.single },
+      contact: { x: [], y: [], name: "Kontaklar", color: COLORS.contact },
+    };
+    for (const feature of visible) {
+      const points = corridor
+        ? clipPolylineToZ(feature.geometry.points, corridor.zmin, corridor.zmax)
+        : feature.geometry.points;
+      appendPlanPoints(groups[featureCategory(feature)], points);
+    }
+    return Object.values(groups)
+      .filter((group) => group.x.some((value) => value !== null))
+      .map((group) => ({
+        type: "scattergl",
+        mode: "lines",
+        x: group.x,
+        y: group.y,
+        name: group.name,
+        line: { color: group.color, width: 1.5 },
+        hoverinfo: "name",
+      }));
+  }
+
   async function renderScene() {
     if (!state.data || !window.Plotly) {
       return;
     }
     const visible = features().filter(featureVisible);
-    const legendSeen = new Set();
     const selected = selectedCandidate();
-    const selectedIds = selected && candidateKind() === "fault_fault"
-      ? [selected.fault_a, selected.fault_b]
-      : [];
-    const traces = visible.map((feature) => {
-      const category = featureCategory(feature);
-      const isSelected = selectedIds.includes(feature.id);
-      const name = category === "main"
-        ? `Ana Faylar (${element("main-fault-count").textContent})`
-        : category === "single"
-          ? `Tekil İzler (${element("single-trace-count").textContent})`
-          : `Kontaklar (${element("contact-count").textContent})`;
-      const color = isSelected
-        ? (selected.fault_a === feature.id ? COLORS.selectedA : COLORS.selectedB)
-        : COLORS[category];
-      const showLegend = !legendSeen.has(category);
-      legendSeen.add(category);
-      return traceForFeature(
-        feature,
-        color,
-        isSelected ? 5 : 2.5,
-        name,
-        showLegend,
-      );
-    });
+    let traces;
+    if (state.view3d) {
+      const legendSeen = new Set();
+      const selectedIds = selected && candidateKind() === "fault_fault"
+        ? selectedMemberIds(selected)
+        : [];
+      traces = visible.flatMap((feature) => {
+        const category = featureCategory(feature);
+        const isSelected = selectedIds.includes(feature.id);
+        const name = category === "main"
+          ? `Ana Faylar (${element("main-fault-count").textContent})`
+          : category === "single"
+            ? `Tekil İzler (${element("single-trace-count").textContent})`
+            : `Kontaklar (${element("contact-count").textContent})`;
+        const color = isSelected ? COLORS.selectedA : COLORS[category];
+        const trace = traceForFeature(
+          feature,
+          color,
+          isSelected ? 5 : 2.5,
+          name,
+          !legendSeen.has(category),
+        );
+        if (!trace) {
+          return [];
+        }
+        legendSeen.add(category);
+        return [trace];
+      });
+      traces.push(...modelSurfaceTraces());
+    } else {
+      traces = planTraces(visible);
+    }
     traces.push(...selectionTraces(selected));
-    traces.push(...modelSurfaceTraces());
 
     try {
-      await window.Plotly.react(scene, traces, sceneLayout(), {
-        responsive: true,
-        displaylogo: false,
-        modeBarButtonsToRemove: ["toImage"],
-      });
-      if (state.selectedKey && candidateKind() === "fault_fault") {
+      await window.Plotly.react(
+        scene,
+        traces,
+        state.view3d ? sceneLayout() : planLayout(),
+        {
+          responsive: true,
+          displaylogo: false,
+          modeBarButtonsToRemove: ["toImage"],
+        },
+      );
+      if (state.view3d && state.selectedKey && candidateKind() === "fault_fault") {
         focusSelectedCandidate();
       }
+      if (state.view3d) {
+        await applyLevelRange();
+      }
     } catch (error) {
-      setStatus(`3B sahne çizilemedi: ${error.message}`, true);
+      setStatus(`Sahne çizilemedi: ${error.message}`, true);
     }
+  }
+
+  async function applyLevelRange() {
+    if (!state.view3d || !window.Plotly) {
+      return;
+    }
+    const corridor = levelCorridor();
+    if (corridor) {
+      state.levelClipped = true;
+      const span = corridor.zmax - corridor.zmin;
+      const pad = span === 0 ? 0.5 : Math.max(span * 0.08, 0.25);
+      await window.Plotly.relayout(scene, {
+        "scene.zaxis.autorange": false,
+        "scene.zaxis.range": [corridor.zmin - pad, corridor.zmax + pad],
+      });
+      return;
+    }
+    if (!state.levelClipped) {
+      return;
+    }
+    state.levelClipped = false;
+    if (state.selectedKey && candidateKind() === "fault_fault") {
+      focusSelectedCandidate();
+      return;
+    }
+    await window.Plotly.relayout(scene, { "scene.zaxis.autorange": true });
   }
 
   function focusSelectedCandidate() {
@@ -461,12 +768,13 @@
     if (!candidate || candidateKind() !== "fault_fault") {
       return;
     }
-    const first = featureById(candidate.fault_a);
-    const second = featureById(candidate.fault_b);
-    if (!first || !second) {
+    const members = selectedMemberIds(candidate)
+      .map((id) => featureById(id))
+      .filter(Boolean);
+    if (!members.length) {
       return;
     }
-    const points = first.geometry.points.concat(second.geometry.points);
+    const points = members.flatMap((feature) => feature.geometry.points);
     const ranges = [0, 1, 2].map((axis) => {
       const values = points.map((point) => point[axis]);
       const minimum = Math.min(...values);
@@ -474,6 +782,13 @@
       const padding = Math.max((maximum - minimum) * 0.2, axis === 2 ? 1 : 2);
       return [minimum - padding, maximum + padding];
     });
+    if (!state.view3d) {
+      window.Plotly.relayout(scene, {
+        "xaxis.range": ranges[0],
+        "yaxis.range": ranges[1],
+      });
+      return;
+    }
     window.Plotly.relayout(scene, {
       "scene.xaxis.range": ranges[0],
       "scene.yaxis.range": ranges[1],
@@ -603,8 +918,12 @@
       items = items.filter((candidate) => {
         const ids = kind === "fault_contact"
           ? [candidate.fault_id, candidate.contact_id]
-          : [candidate.fault_a, candidate.fault_b];
+          : [
+            candidate.chain_id,
+            ...(candidate.chain_member_ids || [candidate.fault_a, candidate.fault_b]),
+          ];
         const searchable = ids
+          .filter(Boolean)
           .map((id) => {
             const feature = featureById(id);
             return `${id} ${feature ? featureLabel(feature) : ""}`;
@@ -613,6 +932,14 @@
           .toLocaleLowerCase("tr");
         return searchable.includes(search);
       });
+    }
+    if (kind === "fault_fault") {
+      items = faultChains(items);
+      items.sort(
+        (first, second) =>
+          priorityInfo(first.priority_tier).rank -
+          priorityInfo(second.priority_tier).rank,
+      );
     }
     return items;
   }
@@ -639,8 +966,9 @@
     element("candidate-total").textContent = String(
       state.data.fault_candidates.length,
     );
-    element("candidate-count").textContent =
-      `${filtered.length} aday eşleşti; ${shown.length} gösteriliyor.`;
+    element("candidate-count").textContent = kind === "fault_fault"
+      ? `${filtered.length} fay zinciri; ${shown.length} gösteriliyor.`
+      : `${filtered.length} aday eşleşti; ${shown.length} gösteriliyor.`;
 
     for (const candidate of shown) {
       const row = document.createElement("tr");
@@ -655,7 +983,7 @@
       pair.className = "candidate-pair";
       pair.textContent = kind === "fault_contact"
         ? `${candidate.fault_id} · ${candidate.contact_id}`
-        : `${candidate.fault_a} · ${candidate.fault_b}`;
+        : `Zincir ${candidate.chain_id} · ${candidate.member_ids.length} fay`;
       const priorityCell = document.createElement("td");
       if (kind === "fault_fault" || candidate.priority_tier) {
         priorityCell.append(createPriorityBadge(candidate.priority_tier));
@@ -686,7 +1014,7 @@
     loadMore.hidden = shown.length >= filtered.length;
     loadMore.textContent = `Daha fazla göster (${Math.max(filtered.length - shown.length, 0)} kaldı)`;
     if (!allCandidates.length) {
-      body.innerHTML = '<tr><td colspan="3">Bu türde aday bulunamadı.</td></tr>';
+      body.innerHTML = '<tr><td colspan="3">Aday yok. Kot ve ölçek profilini seçip Aday Korelasyonları Üret düğmesine basın.</td></tr>';
     } else if (!filtered.length) {
       body.innerHTML = '<tr><td colspan="3">Filtreyle eşleşen aday yok.</td></tr>';
     }
@@ -734,13 +1062,15 @@
     detail.className = "candidate-detail";
     const kind = candidateKind();
     const heading = document.createElement("h3");
-    const selectedFeatures = kind === "fault_contact"
-      ? [featureById(candidate.fault_id), featureById(candidate.contact_id)]
-      : [featureById(candidate.fault_a), featureById(candidate.fault_b)];
-    heading.textContent = selectedFeatures
-      .filter(Boolean)
-      .map(featureLabel)
-      .join(" ↔ ");
+    const selectedFeatures = (candidate.member_ids
+      ? candidate.member_ids
+      : kind === "fault_contact"
+        ? [candidate.fault_id, candidate.contact_id]
+        : [candidate.fault_a, candidate.fault_b]
+    ).map((id) => featureById(id));
+    heading.textContent = candidate.member_ids
+      ? `Fay zinciri ${candidate.chain_id} · ${candidate.member_ids.length} parça`
+      : selectedFeatures.filter(Boolean).map(featureLabel).join(" ↔ ");
     detail.append(heading);
     for (const feature of selectedFeatures.filter(Boolean)) {
       renderFeatureDetail(detail, feature);
@@ -878,12 +1208,39 @@
     element("stratigraphic-order").value = context.stratigraphic_order || "";
   }
 
+  function reviewPayload(candidateIds, decision) {
+    return {
+      candidate_type: candidateKind(),
+      candidate_id: candidateIds[0],
+      candidate_ids: candidateIds,
+      decision,
+      reviewer: element("reviewer").value.trim() || "local",
+      note: element("review-note").value,
+    };
+  }
+
+  function applyLocalReview(candidateIds, decision) {
+    const review = {
+      decision,
+      reviewer: element("reviewer").value.trim() || "local",
+      note: element("review-note").value,
+      created_at: new Date().toISOString(),
+    };
+    const wanted = new Set(candidateIds);
+    for (const candidate of candidatesForKind()) {
+      const pairId = candidate.candidate_id || `${candidate.fault_a}::${candidate.fault_b}`;
+      if (wanted.has(pairId)) {
+        candidate.latest_review = review;
+      }
+    }
+  }
+
   async function saveReview(decision) {
     const candidate = selectedCandidate();
     if (!candidate || state.savingReview) {
       return;
     }
-    const kind = candidateKind();
+    const candidateIds = candidate.pair_ids || [candidate.candidate_id];
     const buttons = [...document.querySelectorAll("[data-decision]")];
     state.savingReview = true;
     buttons.forEach((button) => {
@@ -894,23 +1251,16 @@
       await requestJson("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          candidate_type: kind,
-          candidate_id: candidate.candidate_id,
-          decision,
-          reviewer: element("reviewer").value.trim() || "local",
-          note: element("review-note").value,
-        }),
+        body: JSON.stringify(reviewPayload(candidateIds, decision)),
       });
-      candidate.latest_review = {
-        decision,
-        reviewer: element("reviewer").value.trim() || "local",
-        note: element("review-note").value,
-        created_at: new Date().toISOString(),
-      };
+      applyLocalReview(candidateIds, decision);
       renderCandidates();
-      renderCandidateDetail(candidate);
-      setStatus("Karar kaydedildi; durum rozeti güncellendi.");
+      renderCandidateDetail(selectedCandidate());
+      setStatus(
+        candidate.member_ids
+          ? `Fay zinciri kaydedildi (${candidateIds.length} bağlantı).`
+          : "Karar kaydedildi; durum rozeti güncellendi.",
+      );
       await loadReport();
     } catch (error) {
       setStatus(`Karar kaydedilemedi: ${error.message}`, true);
@@ -919,6 +1269,37 @@
       buttons.forEach((button) => {
         button.disabled = !selectedCandidate();
       });
+    }
+  }
+
+  async function approveFilteredPriorityOne() {
+    const ids = filteredCandidates()
+      .filter((candidate) =>
+        candidate.priority_tier === "PRIORITY_1_SAME_LEVEL_CONTINUATION"
+        || candidate.priority_tier === "PRIORITY_1_SAME_LEVEL",
+      )
+      .flatMap((candidate) => candidate.pair_ids || [candidate.candidate_id]);
+    const uniqueIds = [...new Set(ids)];
+    if (!uniqueIds.length) {
+      setStatus("Filtrelenen listede onaylanacak 1. sıra zinciri yok.", true);
+      return;
+    }
+    const button = element("approve-priority-one");
+    button.disabled = true;
+    try {
+      await requestJson("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reviewPayload(uniqueIds, "accept")),
+      });
+      applyLocalReview(uniqueIds, "accept");
+      renderCandidates();
+      renderCandidateDetail(selectedCandidate());
+      setStatus(`${uniqueIds.length} adet 1. sıra bağlantısı onaylandı.`);
+    } catch (error) {
+      setStatus(`Toplu onay kaydedilemedi: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -1077,6 +1458,112 @@
     }
   }
 
+  function filterPayload() {
+    const payload = { scale_profile: element("scale-profile").value };
+    const center = readMeters("level-center");
+    if (center !== null) {
+      payload.z = center;
+      payload.tolerance_m = Math.max(0, readMeters("level-tolerance") ?? 6);
+    }
+    return payload;
+  }
+
+  function projectStatusText() {
+    const ready = state.data.correlation_ready ? "" : " Adaylar henüz üretilmedi.";
+    return (
+      `${state.data.features.filter((feature) => feature.layer === "FAY_HAT").length} ana fay · ` +
+      `${state.data.features.filter((feature) => feature.attributes && feature.attributes.is_single_trace).length} tekil iz · ` +
+      `${state.data.features.filter((feature) => feature.type === "Contact").length} kontak · ` +
+      `${state.data.fault_candidates.length} fay–fay adayı.${ready}`
+    );
+  }
+
+  async function applyProjectData(data) {
+    state.data = data;
+    updateFeatureCounts();
+    const sourceNames = [...new Set(features().map((feature) => feature.source_file).filter(Boolean))];
+    element("scene-source").textContent = sourceNames.length
+      ? `Açık dosya: ${sourceNames.join(" · ")}`
+      : "Açık dosya yok. Fay veya kontak DXF seçin.";
+    element("candidate-total").textContent = String(
+      state.data.fault_candidates.length,
+    );
+    populateContactSelect();
+    renderCandidates();
+    const initialCandidate = filteredCandidates()[0] || null;
+    if (initialCandidate) {
+      selectCandidate(initialCandidate, "fault_fault");
+    } else {
+      renderCandidateDetail(null);
+      await renderScene();
+    }
+    await loadReport();
+  }
+
+  async function correlateCandidates() {
+    const button = element("correlate");
+    button.disabled = true;
+    setStatus("Aday korelasyonları üretiliyor…");
+    try {
+      const result = await requestJson("/api/correlate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(filterPayload()),
+      });
+      await loadData();
+      setStatus(
+        `Korelasyon tamam: ${result.fault_candidate_count} fay–fay, ` +
+        `${result.fault_contact_candidate_count} fay–kontak ` +
+        `(${result.fault_count} fay, ${result.contact_count} kontak).`,
+      );
+    } catch (error) {
+      setStatus(`Korelasyon üretilemedi: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function exportFilteredDxf() {
+    if (!levelCorridor()) {
+      setStatus("Filtreli DXF için hedef kot girin.", true);
+      return;
+    }
+    const button = element("export-filtered-dxf");
+    button.disabled = true;
+    setStatus("Filtreli DXF hazırlanıyor…");
+    try {
+      const response = await fetch("/api/export/filtered-dxf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(filterPayload()),
+      });
+      if (!response.ok) {
+        let message = "DXF indirilemedi.";
+        try {
+          const payload = await response.json();
+          message = payload.error || message;
+        } catch (readError) {
+          message = await response.text();
+        }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "filtreli-kot.dxf";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setStatus("Filtreli DXF indirildi.");
+    } catch (error) {
+      setStatus(`Filtreli DXF indirilemedi: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function importDxf() {
     const faultInput = element("import-fault-dxf");
     const contactInput = element("import-contact-dxf");
@@ -1103,10 +1590,24 @@
       state.modelMeshes = null;
       state.showModelMeshes = false;
       state.selectedKey = null;
-      await loadData();
+      state.view3d = false;
+      const toggle = element("view-3d");
+      if (toggle) {
+        toggle.checked = false;
+      }
+      const label = element("view-3d-label");
+      if (label) {
+        label.textContent = "Kapalı";
+      }
+      if (result.scene) {
+        await applyProjectData(result.scene);
+      } else {
+        await loadData();
+      }
       setStatus(
         `DXF açıldı: ${result.fault_file} · ${result.contact_file} ` +
-        `(${result.fault_count} fay, ${result.contact_count} kontak).`,
+        `(${result.fault_count} fay, ${result.contact_count} kontak). ` +
+        "Korelasyon, hedef kot ve ölçek profili seçilince üretilir.",
       );
     } catch (error) {
       setStatus(`DXF içe aktarılamadı: ${error.message}`, true);
@@ -1117,31 +1618,8 @@
 
   async function loadData() {
     try {
-      state.data = await requestJson("/api/data");
-      updateFeatureCounts();
-      const sourceNames = [...new Set(features().map((feature) => feature.source_file).filter(Boolean))];
-      element("scene-source").textContent = sourceNames.length
-        ? `Açık dosya: ${sourceNames.join(" · ")}`
-        : "Açık dosya yok. Fay veya kontak DXF seçin.";
-      element("candidate-total").textContent = String(
-        state.data.fault_candidates.length,
-      );
-      populateContactSelect();
-      renderCandidates();
-      const initialCandidate = filteredCandidates()[0] || null;
-      if (initialCandidate) {
-        selectCandidate(initialCandidate, "fault_fault");
-      } else {
-        renderCandidateDetail(null);
-        await renderScene();
-      }
-      await loadReport();
-      setStatus(
-        `${state.data.features.filter((feature) => feature.layer === "FAY_HAT").length} ana fay · ` +
-        `${state.data.features.filter((feature) => feature.attributes.is_single_trace).length} tekil iz · ` +
-        `${state.data.features.filter((feature) => feature.type === "Contact").length} kontak · ` +
-        `${state.data.fault_candidates.length} fay–fay adayı`,
-      );
+      await applyProjectData(await requestJson("/api/data"));
+      setStatus(projectStatusText());
     } catch (error) {
       setStatus(`Veri yüklenemedi: ${error.message}`, true);
     }
@@ -1177,8 +1655,45 @@
       "show-main-faults",
       "show-single-traces",
       "show-contacts",
-      "level-slicer",
     ].forEach((id) => element(id).addEventListener("change", renderScene));
+    const scheduleLevelRender = () => {
+      refreshLevelWindow();
+      window.clearTimeout(state.levelTimer);
+      state.levelTimer = window.setTimeout(() => {
+        renderScene();
+      }, 200);
+    };
+    ["level-center", "level-tolerance"].forEach((id) => {
+      element(id).addEventListener("input", scheduleLevelRender);
+    });
+    element("scale-profile").addEventListener("change", scheduleLevelRender);
+    element("level-clear").addEventListener("click", () => {
+      element("level-center").value = "";
+      scheduleLevelRender();
+    });
+    element("view-3d").addEventListener("change", () => {
+      if (element("view-3d").checked && !levelCorridor()) {
+        element("view-3d").checked = false;
+        setStatus("3B görünüm için hedef kot girin.", true);
+        return;
+      }
+      state.view3d = element("view-3d").checked;
+      element("view-3d-label").textContent = state.view3d ? "Açık" : "Kapalı";
+      renderScene();
+    });
+    const candidateHeading = document.querySelector(".candidates-panel .panel-heading");
+    if (candidateHeading && !element("approve-priority-one")) {
+      const approveFiltered = document.createElement("button");
+      approveFiltered.id = "approve-priority-one";
+      approveFiltered.type = "button";
+      approveFiltered.className = "accept-button";
+      approveFiltered.textContent = "Filtrelenen 1. Sıra Adayları Toplu Onayla";
+      candidateHeading.append(approveFiltered);
+      approveFiltered.addEventListener("click", approveFilteredPriorityOne);
+    }
+    element("correlate").addEventListener("click", correlateCandidates);
+    element("export-filtered-dxf").addEventListener("click", exportFilteredDxf);
+    refreshLevelWindow();
     element("candidate-kind").addEventListener("change", () => {
       state.candidateLimit = PAGE_SIZE;
       const first = filteredCandidates()[0] || null;
@@ -1217,11 +1732,27 @@
     element("import-dxf").addEventListener("click", importDxf);
     element("reset-camera").addEventListener("click", async () => {
       await renderScene();
-      window.Plotly?.relayout(scene, {
+      if (!state.view3d) {
+        window.Plotly?.relayout(scene, {
+          "xaxis.autorange": true,
+          "yaxis.autorange": true,
+        });
+        return;
+      }
+      const corridor = levelCorridor();
+      const camera = {
         "scene.xaxis.autorange": true,
         "scene.yaxis.autorange": true,
-        "scene.zaxis.autorange": true,
-      });
+      };
+      if (corridor) {
+        const span = corridor.zmax - corridor.zmin;
+        const pad = span === 0 ? 0.5 : Math.max(span * 0.08, 0.25);
+        camera["scene.zaxis.autorange"] = false;
+        camera["scene.zaxis.range"] = [corridor.zmin - pad, corridor.zmax + pad];
+      } else {
+        camera["scene.zaxis.autorange"] = true;
+      }
+      window.Plotly?.relayout(scene, camera);
     });
     const cameraButton = element("reset-camera");
     if (cameraButton && !element("build-model")) {

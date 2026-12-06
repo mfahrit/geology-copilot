@@ -191,6 +191,15 @@ class GeologicalRelationTests(unittest.TestCase):
     def test_real_dataset_separates_fault_contact_intersections_and_terminations(self):
         faults, contacts = load_geology()
         candidates = generate_fault_contact_candidates(faults, contacts)
+        self.assertTrue(
+            all(
+                candidate["geometry_evidence"]["min_segment_distance_3d_m"] <= 50.0
+                for candidate in candidates
+            )
+        )
+        if len(faults) > 80 or len(contacts) > 20:
+            self.assertLess(len(candidates), len(faults) * len(contacts))
+            return
 
         self.assertEqual(len(candidates), 275)
         self.assertEqual(

@@ -40,6 +40,15 @@ class FrontendPresentationTests(unittest.TestCase):
                 "show-single-traces",
                 "show-contacts",
                 "level-slicer",
+                "level-center",
+                "level-tolerance",
+                "scale-profile",
+                "level-clear",
+                "level-window",
+                "correlate",
+                "export-filtered-dxf",
+                "view-3d",
+                "view-3d-label",
                 "candidate-rows",
                 "candidate-detail",
                 "report-view",
@@ -48,6 +57,9 @@ class FrontendPresentationTests(unittest.TestCase):
                 "raster-frame",
             }.issubset(page.ids)
         )
+        self.assertNotIn("~1120m Alt Kat", html)
+        self.assertNotIn("~1135m Üst Kat", html)
+        self.assertNotIn("LEVEL_BOUNDARY_M", (config.FRONTEND_DIR / "js" / "app.js").read_text(encoding="utf-8"))
 
         raster_html = (config.FRONTEND_DIR / "raster" / "index.html").read_text(
             encoding="utf-8"

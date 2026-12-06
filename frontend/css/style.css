@@ -41,6 +41,14 @@ textarea {
   background: #142024;
 }
 
+.view-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #dce8e7;
+  white-space: nowrap;
+}
+
 h1,
 h2,
 p {
@@ -212,8 +220,37 @@ h2 {
 }
 
 .view-controls .level-control {
-  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
   color: var(--muted);
+}
+
+.view-controls .level-control legend {
+  padding: 0;
+}
+
+.view-controls .level-control input,
+.view-controls .level-control select {
+  width: 5.4rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.view-controls .level-control select {
+  width: 11rem;
+}
+
+.view-controls .level-control button {
+  padding: 0.35rem 0.65rem;
+}
+
+#level-window {
+  color: #dce8e7;
+  font-variant-numeric: tabular-nums;
 }
 
 #scene {

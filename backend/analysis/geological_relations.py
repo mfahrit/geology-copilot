@@ -1,5 +1,5 @@
 from collections import defaultdict
-from itertools import product
+import math
 
 from backend.analysis.fault_correlation import (
     PRIORITY_LEAVE_TO_GEOLOGIST,
@@ -18,6 +18,7 @@ _INTERSECTION_DISTANCE_M = 0.5
 _PROXIMITY_DISTANCE_M = 10.0
 _OFFSET_TOUCH_DISTANCE_M = 2.0
 _OFFSET_SIDE_THRESHOLD_M = 0.5
+_MAX_INTERACTION_DIST_M = 50.0
 
 _GEOMETRIC_RELATION_RANK = {
     "intersection": 0,
@@ -95,17 +96,94 @@ def _annotate_possible_offsets(candidates, fault_by_id, contact_by_id):
             }
 
 
+def _bounds(points):
+    min_x = min_y = min_z = math.inf
+    max_x = max_y = max_z = -math.inf
+    for east, north, elevation in points:
+        min_x = min(min_x, east)
+        min_y = min(min_y, north)
+        min_z = min(min_z, elevation)
+        max_x = max(max_x, east)
+        max_y = max(max_y, north)
+        max_z = max(max_z, elevation)
+    return (min_x, min_y, min_z, max_x, max_y, max_z)
+
+
+def _bounds_distance(first, second):
+    gap = 0.0
+    for axis in range(3):
+        separation = max(
+            0.0,
+            first[axis] - second[axis + 3],
+            second[axis] - first[axis + 3],
+        )
+        gap += separation * separation
+    return math.sqrt(gap)
+
+
+def _cell_keys(bounds, pad):
+    cell = _MAX_INTERACTION_DIST_M
+    limits = []
+    for axis in range(3):
+        limits.append(math.floor((bounds[axis] - pad) / cell))
+        limits.append(math.floor((bounds[axis + 3] + pad) / cell))
+    for east in range(limits[0], limits[1] + 1):
+        for north in range(limits[2], limits[3] + 1):
+            for elevation in range(limits[4], limits[5] + 1):
+                yield (east, north, elevation)
+
+
+def _nearby_fault_contacts(faults, contacts):
+    """Yield pairs whose expanded 3D boxes meet within the interaction distance.
+
+    Contact boxes are stored in a 50 m grid. Each fault looks up only the cells
+    its own box reaches after the same padding, so the N × M pair list is never
+    built.
+    """
+    cell = _MAX_INTERACTION_DIST_M
+    buckets = defaultdict(list)
+    contact_bounds = []
+    for index, contact in enumerate(contacts):
+        bounds = _bounds(contact.points)
+        contact_bounds.append(bounds)
+        for key in _cell_keys(bounds, pad=0.0):
+            buckets[key].append(index)
+
+    for fault in faults:
+        bounds = _bounds(fault.points)
+        seen = set()
+        for key in _cell_keys(bounds, pad=cell):
+            for index in buckets.get(key, ()):
+                if index in seen:
+                    continue
+                seen.add(index)
+                if _bounds_distance(bounds, contact_bounds[index]) <= cell:
+                    yield fault, contacts[index]
+
+
+def _require_one_spatial_reference(faults, contacts):
+    anchor = faults[0]
+    for feature in faults:
+        require_shared_spatial_reference(anchor, feature)
+    for feature in contacts:
+        require_shared_spatial_reference(anchor, feature)
+
+
 def generate_fault_contact_candidates(faults, contacts):
+    if not faults or not contacts:
+        return []
+    _require_one_spatial_reference(faults, contacts)
     fault_by_id = {fault.id: fault for fault in faults}
     contact_by_id = {contact.id: contact for contact in contacts}
     candidates = []
-    for fault, contact in product(faults, contacts):
-        require_shared_spatial_reference(fault, contact)
-        point_metrics = measure_point_clouds(
+    for fault, contact in _nearby_fault_contacts(faults, contacts):
+        intersection_metrics = measure_polyline_intersection(
             fault.points,
             contact.points,
         )
-        intersection_metrics = measure_polyline_intersection(
+        if intersection_metrics["min_segment_distance_3d_m"] > _MAX_INTERACTION_DIST_M:
+            continue
+        point_metrics = measure_point_clouds(
             fault.points,
             contact.points,
         )
