@@ -9,6 +9,7 @@ import ezdxf
 from backend.database.database import replace_project_data
 from backend.modeling.filtered_dxf_export import (
     LAYER_JOINED_FAULT,
+    LAYER_MODEL_FAULT,
     LAYER_STRIKE_DIP,
     LAYER_SURFACE_CONTACT,
     LAYER_SURFACE_FAULT,
@@ -195,6 +196,62 @@ class FilteredDxfExportTests(unittest.TestCase):
             sorted({entity.dxf.layer for entity in surface_strings}),
             [LAYER_SURFACE_CONTACT, LAYER_SURFACE_FAULT],
         )
+
+    def test_missing_dip_does_not_block_wireframe_strings_or_model_traces(self):
+        features = [
+            {
+                "id": "F1",
+                "type": "Fault",
+                "layer": "FAY",
+                "source_file": "plan-test",
+                "geometry": {
+                    "type": "POLYLINE",
+                    "points": [[0.0, 0.0, 1115.0], [8.0, 0.0, 1115.0]],
+                },
+                "attributes": {
+                    "orientation_status": "plan_strike_only",
+                    "strike": 90.0,
+                    "dip": None,
+                    "dip_direction": None,
+                },
+            }
+        ]
+        meshes = [
+            {
+                "feature_name": "F1",
+                "kind": "fault",
+                "x": [0.0, 4.0, 0.0],
+                "y": [0.0, 0.0, 2.0],
+                "z": [1115.0, 1115.0, 1116.0],
+                "i": [0],
+                "j": [1],
+                "k": [2],
+            }
+        ]
+        modeled = [
+            {
+                "id": "F1",
+                "kind": "fault",
+                "grouped_trace_count": 4,
+                "points": [[0.0, 0.0, 1115.0], [2.0, 0.0, 1115.2], [8.0, 0.0, 1115.4]],
+            }
+        ]
+        export = build_filtered_dxf(
+            features,
+            elevation=1115.0,
+            tolerance=6.0,
+            scale_profile="acik_ocak_galeri",
+            meshes=meshes,
+            modeled_traces=modeled,
+        )
+        self.assertEqual(export["counts"]["strike_dip_count"], 0)
+        self.assertEqual(export["counts"]["surface_count"], 1)
+        self.assertEqual(export["counts"]["surface_edge_count"], 3)
+        document = ezdxf.read(io.StringIO(export["string_dxf"].decode("utf-8")))
+        layers = {entity.dxf.layer for entity in document.modelspace()}
+        self.assertIn(LAYER_SURFACE_FAULT, layers)
+        self.assertIn(LAYER_MODEL_FAULT, layers)
+        self.assertNotIn(LAYER_STRIKE_DIP, layers)
 
     def test_missing_model_exports_zero_surfaces(self):
         with tempfile.TemporaryDirectory() as temp_dir:

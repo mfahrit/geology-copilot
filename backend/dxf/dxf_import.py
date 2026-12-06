@@ -10,6 +10,7 @@ from backend.dxf.export_json import _export_features, export_contacts, export_fa
 
 MAX_DXF_BYTES = 80 * 1024 * 1024
 _MANIFEST_NAME = "active.json"
+_UNSELECTED_DXF = "_secilmedi.dxf"
 
 
 def parse_multipart_files(body, content_type):
@@ -72,7 +73,11 @@ def export_uploaded_dxf(kind, filename, data, output_path, import_dir):
 
 
 def import_project_dxf(files):
-    """Replace the active fault and/or contact DXF, then reload the project."""
+    """Replace the active fault and/or contact DXF, then reload the project.
+
+    A side the user did not select is cleared. The sample file or a previously
+    opened DXF on that side is not read again.
+    """
     files = _focus_fault_and_contact_layers(files)
     if not files:
         raise ValueError("En az bir DXF dosyası seçin.")
@@ -92,6 +97,9 @@ def import_project_dxf(files):
                 _kind_dir("faults"),
             )
             config.FAULT_DXF = path
+        else:
+            fault_started = True
+            _clear_unselected("faults", config.FAULTS_JSON)
         if "contact" in files:
             contact_started = True
             filename, data = files["contact"]
@@ -103,10 +111,16 @@ def import_project_dxf(files):
                 _kind_dir("contacts"),
             )
             config.CONTACT_DXF = path
+        else:
+            contact_started = True
+            _clear_unselected("contacts", config.CONTACTS_JSON)
         from backend.server import refresh_project_data
 
         fault_count, contact_count = refresh_project_data()
-        _write_manifest(config.FAULT_DXF, config.CONTACT_DXF)
+        _write_manifest(
+            None if "fault" not in files else config.FAULT_DXF,
+            None if "contact" not in files else config.CONTACT_DXF,
+        )
     except Exception as error:
         config.FAULT_DXF = previous_fault
         config.CONTACT_DXF = previous_contact
@@ -119,8 +133,8 @@ def import_project_dxf(files):
         raise ValueError(f"DXF içe aktarılamadı: {error}") from error
     return {
         "imported": True,
-        "fault_file": config.FAULT_DXF.name,
-        "contact_file": config.CONTACT_DXF.name,
+        "fault_file": None if "fault" not in files else config.FAULT_DXF.name,
+        "contact_file": None if "contact" not in files else config.CONTACT_DXF.name,
         "fault_count": fault_count,
         "contact_count": contact_count,
     }
@@ -134,12 +148,8 @@ def apply_saved_dxf_sources():
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         return
-    fault = payload.get("fault")
-    contact = payload.get("contact")
-    if isinstance(fault, str) and Path(fault).is_file():
-        config.FAULT_DXF = Path(fault)
-    if isinstance(contact, str) and Path(contact).is_file():
-        config.CONTACT_DXF = Path(contact)
+    _apply_saved_side(payload, "fault", "faults")
+    _apply_saved_side(payload, "contact", "contacts")
 
 
 def _focus_fault_and_contact_layers(files):
@@ -198,6 +208,47 @@ def _filter_role(filename, data, wanted_layers):
         return (filename, destination.read_bytes())
 
 
+def _clear_unselected(kind, json_path):
+    """Drop features for a side the user left empty and stop pointing at its DXF."""
+    path = Path(json_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("[]\n", encoding="utf-8")
+    blank = _blank_dxf(kind)
+    if kind == "faults":
+        config.FAULT_DXF = blank
+    elif kind == "contacts":
+        config.CONTACT_DXF = blank
+    else:
+        raise ValueError("DXF türü fault veya contact olmalıdır.")
+
+
+def _blank_dxf(kind):
+    path = _kind_dir(kind) / _UNSELECTED_DXF
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        document = ezdxf.new()
+        document.saveas(path)
+    return path
+
+
+def _apply_saved_side(payload, key, kind):
+    if key not in payload:
+        return
+    saved = payload.get(key)
+    if saved is None:
+        blank = _blank_dxf(kind)
+        if kind == "faults":
+            config.FAULT_DXF = blank
+        else:
+            config.CONTACT_DXF = blank
+        return
+    if isinstance(saved, str) and Path(saved).is_file():
+        if kind == "faults":
+            config.FAULT_DXF = Path(saved)
+        else:
+            config.CONTACT_DXF = Path(saved)
+
+
 def _kind_dir(kind):
     return config.DATA_DIR / "imports" / kind
 
@@ -211,7 +262,10 @@ def _write_manifest(fault_path, contact_path):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(
-            {"fault": str(fault_path), "contact": str(contact_path)},
+            {
+                "fault": None if fault_path is None else str(fault_path),
+                "contact": None if contact_path is None else str(contact_path),
+            },
             ensure_ascii=False,
             indent=2,
         ),

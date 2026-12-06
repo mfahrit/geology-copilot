@@ -1958,9 +1958,46 @@
     await applyLimits();
   }
 
+  async function chooseExportFile() {
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        const handle = await window.showSaveFilePicker({
+          types: [
+            {
+              description: "DXF arşivi",
+              accept: { "application/zip": [".zip"] },
+            },
+          ],
+        });
+        return { handle, name: handle.name };
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          return null;
+        }
+      }
+    }
+    const typed = window.prompt("Dosya adını yazın");
+    if (typed === null) {
+      return null;
+    }
+    const name = typed.trim();
+    if (!name) {
+      setStatus("Dosya adını yazın.", true);
+      return null;
+    }
+    return {
+      handle: null,
+      name: name.toLowerCase().endsWith(".zip") ? name : `${name}.zip`,
+    };
+  }
+
   async function exportFilteredDxf() {
     if (!levelCorridor()) {
       setStatus("Filtreli DXF için hedef kot girin.", true);
+      return;
+    }
+    const target = await chooseExportFile();
+    if (!target) {
       return;
     }
     const button = element("export-filtered-dxf");
@@ -1988,28 +2025,26 @@
         throw new Error(message);
       }
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      const disposition = response.headers.get("Content-Disposition") || "";
-      const named = /filename=\"([^\"]+)\"/.exec(disposition);
-      const contentType = response.headers.get("Content-Type") || "";
-      link.download =
-        (named && named[1]) ||
-        (contentType.includes("zip") ? "filtreli-kot.zip" : "filtreli-kot.dxf");
-      document.body.append(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      if (target.handle) {
+        const writable = await target.handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = target.name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
       const joined = Number(response.headers.get("X-Joined-Count") || "0");
       const surfaces = Number(response.headers.get("X-Surface-Count") || "0");
       const strikeDip = Number(response.headers.get("X-StrikeDip-Count") || "0");
       const surfaceEdges = Number(response.headers.get("X-Surface-Edge-Count") || "0");
-      const isZip = contentType.includes("zip") || link.download.endsWith(".zip");
       const parts = [
-        isZip
-          ? "Filtreli DXF indirildi (filtreli-kot_st.dxf + filtreli-kot_wftr.dxf)."
-          : "Filtreli DXF indirildi. Zip için sunucuyu yeniden başlatın.",
+        `${target.name} kaydedildi. İçinde birleşik izler ve wireframe kenarları (filtreli-kot_st.dxf) ile kapalı üçgenler (filtreli-kot_wftr.dxf) var.`,
       ];
       if (joined > 0) {
         parts.push(`${joined} devam izi string katmanında birleştirildi.`);

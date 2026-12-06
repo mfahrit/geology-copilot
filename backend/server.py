@@ -129,6 +129,16 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
     )
     serialized = serialize_model(model)
     intersections = summarize_fault_contact_intersections(serialized["meshes"])
+    added = set(engine.added_faults) | set(engine.added_contacts)
+    modeled_traces = [
+        _modeled_trace(feature, "fault")
+        for feature in faults
+        if str(feature.id) in added
+    ] + [
+        _modeled_trace(feature, "contact")
+        for feature in contacts
+        if str(feature.id) in added
+    ]
     result = {
         "built": True,
         "interpolator": engine.interpolator,
@@ -150,11 +160,26 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         "built": True,
         "meshes": serialized["meshes"],
         "intersections": intersections,
+        "modeled_traces": modeled_traces,
         "summary": result,
     }
     if store:
         _IMPLICIT_MODEL = cached
     return result
+
+
+def _modeled_trace(feature, kind):
+    attributes = feature.attributes or {}
+    count = attributes.get("grouped_trace_count") or 1
+    return {
+        "id": str(feature.id),
+        "kind": kind,
+        "grouped_trace_count": int(count),
+        "points": [
+            [float(point[0]), float(point[1]), float(point[2])]
+            for point in feature.points
+        ],
+    }
 
 
 def implicit_model_meshes():
@@ -165,6 +190,7 @@ def implicit_model_meshes():
         "built": True,
         "meshes": _IMPLICIT_MODEL["meshes"],
         "intersections": _IMPLICIT_MODEL["intersections"],
+        "modeled_traces": _IMPLICIT_MODEL.get("modeled_traces") or [],
     }
 
 
@@ -406,12 +432,14 @@ def export_filtered_dxf(payload, database_path=None):
     profile = limits_from_payload(payload)
     cached = implicit_model_meshes()
     meshes = None if cached is None else cached.get("meshes")
+    modeled_traces = None if cached is None else cached.get("modeled_traces")
     export = build_filtered_dxf(
         get_project_data(database_path).get("features") or [],
         elevation=elevation,
         tolerance=tolerance,
         scale_profile=profile,
         meshes=meshes,
+        modeled_traces=modeled_traces,
     )
     counts = export["counts"]
     return (
