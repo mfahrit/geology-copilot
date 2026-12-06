@@ -12,7 +12,7 @@
     <div>
       <p class="eyebrow">Maden jeolojisi / yerel inceleme</p>
       <h1>3B Jeolog QA</h1>
-      <p class="subhead">Fay, kontak ve korelasyon kanıtlarını çevrimdışı inceleyin.</p>
+      <p class="subhead">Fay veya kontak DXF açın. Filtreli indirme, devamı olan izleri birleştirir.</p>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
     <label class="view-mode">
@@ -53,19 +53,30 @@
             <label><input id="show-single-traces" type="checkbox" checked> Tekil İzler (<span id="single-trace-count">17</span>)</label>
             <label><input id="show-contacts" type="checkbox" checked> Kontaklar (<span id="contact-count">5</span>)</label>
             <fieldset id="level-slicer" class="level-control">
-              <legend>Kot dilimi</legend>
+              <legend>Filtre</legend>
               <label>Hedef kot (Z)
                 <input id="level-center" type="number" step="any" inputmode="decimal" placeholder="1115" title="Bakılacak katın kotu">
               </label>
               <label>Tolerans (± m)
                 <input id="level-tolerance" type="number" min="0" step="any" value="6" title="Hedef kotun altına ve üstüne bakılacak mesafe">
               </label>
-              <label>Ölçek profili
-                <select id="scale-profile">
-                  <option value="acik_ocak_galeri">Açık Ocak / Galeri</option>
-                  <option value="standart_saha">Standart Saha</option>
-                  <option value="bolgesel_tektonik">Bölgesel Tektonik</option>
-                </select>
+              <label>Aynı kot (m)
+                <input id="limit-same" type="number" min="0" step="any" value="15" title="İki izin kot aralıkları arasındaki en büyük boşluk">
+              </label>
+              <label>Yatay (m)
+                <input id="limit-nearest" type="number" min="0" step="any" value="40" title="Haritada en yakın noktalar arasındaki en büyük mesafe">
+              </label>
+              <label>Doğrultu (°)
+                <input id="limit-strike" type="number" min="0" max="180" step="any" value="25" title="Kabul edilen en büyük doğrultu farkı">
+              </label>
+              <label>Eğim (°)
+                <input id="limit-dip" type="number" min="0" max="90" step="any" value="25" title="Kabul edilen en büyük eğim farkı">
+              </label>
+              <label>Ara kot (m)
+                <input id="limit-band" type="number" min="0" step="any" value="40" title="Aynı kottan sonraki birinci basamağın üst sınırı">
+              </label>
+              <label>Uzak kot (m)
+                <input id="limit-far" type="number" min="0" step="any" value="80" title="İkinci kot basamağının üst sınırı">
               </label>
               <button id="level-clear" class="secondary-button" type="button">Tümü</button>
               <button id="correlate" class="secondary-button" type="button">Aday Korelasyonları Üret</button>
@@ -75,90 +86,8 @@
           </div>
 
           <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>
-          <p class="canvas-note">Kesikli bağlantı, seçili fay çiftinde en yakın düzlemin diğer fay centroid'ine dik izdüşümünü gösterir.</p>
+          <p class="canvas-note">Sarı çizgi, kutulardaki sınırlarla birleşecek devamdır. Gri çizgi kot basamağı adayıdır. Sayı değişince yeniden uygulanır.</p>
         </section>
-
-        <aside class="right-column">
-          <section class="panel candidates-panel">
-            <div class="panel-heading">
-              <div>
-                <h2>Aday inceleme sırası</h2>
-                <p>Önce yüksek öncelikli 3B devam adayları; otomatik ilişki kurulmaz.</p>
-              </div>
-            </div>
-            <div class="filters">
-              <label>Aday türü
-                <select id="candidate-kind">
-                  <option value="fault_fault">Fay - fay</option>
-                  <option value="fault_contact">Fay - kontak</option>
-                </select>
-              </label>
-              <label>İnceleme durumu
-                <select id="review-filter">
-                  <option value="all">Tüm durumlar</option>
-                  <option value="unreviewed">İncelenmemiş</option>
-                  <option value="accept">Onaylandı</option>
-                  <option value="reject">Reddedildi</option>
-                  <option value="needs_more_data">Belirsiz</option>
-                </select>
-              </label>
-              <label class="search-label">Kimlik ara
-                <input id="candidate-search" type="search" placeholder="G1, F001...">
-              </label>
-            </div>
-            <label class="toggle-label">
-              <input id="show-all-candidates" type="checkbox">
-              Uzak adayları da göster (<span id="distant-candidate-count">0</span> / <span id="candidate-total">703</span>)
-            </label>
-            <p id="candidate-count" class="candidate-count" aria-live="polite"></p>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>Fay çifti</th><th>Öncelik</th><th>Durum</th></tr>
-                </thead>
-                <tbody id="candidate-rows"></tbody>
-              </table>
-            </div>
-            <button id="load-more" class="secondary-button" type="button" hidden>Daha fazla göster</button>
-          </section>
-
-          <section class="panel detail-panel">
-            <h2>Kanıta dayalı inceleme</h2>
-            <div id="candidate-detail" class="empty-state">Bir aday seçin.</div>
-            <label>İnceleyen
-              <input id="reviewer" type="text" value="local" autocomplete="name">
-            </label>
-            <label>Jeolog notu
-              <textarea id="review-note" rows="3" maxlength="4000" placeholder="Saha yorumu / gerekçe"></textarea>
-            </label>
-            <div class="button-row">
-              <button data-decision="accept" class="accept-button" type="button" disabled>Onayla (Approved)</button>
-              <button data-decision="reject" class="reject-button" type="button" disabled>Reddet (Rejected)</button>
-              <button data-decision="needs_more_data" class="secondary-button" type="button" disabled>Belirsiz (Uncertain)</button>
-            </div>
-          </section>
-
-          <section class="panel contact-panel">
-            <h2>Kontak jeolojik bağlamı</h2>
-            <p>Kaynakta bulunmayan litoloji ve yorumlar jeolog tarafından girilir.</p>
-            <label>Kontak
-              <select id="contact-select"></select>
-            </label>
-            <label>Birim A
-              <input id="unit-a" type="text">
-            </label>
-            <label>Birim B
-              <input id="unit-b" type="text">
-            </label>
-            <label>Kontak türü
-              <input id="contact-type" type="text" placeholder="Jeolog tarafından girilir">
-            </label>
-            <label>Stratigrafik sıra
-              <input id="stratigraphic-order" type="text">
-            </label>
-            <button id="save-contact-context" class="secondary-button" type="button">Bağlamı kaydet</button>
-          </section>
-        </aside>
       </div>
     </section>
 

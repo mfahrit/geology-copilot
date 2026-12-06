@@ -109,6 +109,40 @@ class ImplicitModelEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ImplicitModelEngine(interpolator="RBF")
 
+    def test_missing_displacement_leaves_the_blocks_unshifted(self):
+        engine = ImplicitModelEngine()
+        self.assertEqual(engine.displacement, 0.0)
+        engine.build(faults=[make_fault("F1", FAULT_POINTS)])
+        self.assertEqual(engine.added_faults, ["F1"])
+
+    def test_plan_strike_and_traces_outside_the_level_stay_out(self):
+        flat = make_fault(
+            "F_FLAT",
+            [[0.0, 0.0, 106.0], [20.0, 0.0, 106.0]],
+            dip=None,
+            dip_direction=None,
+            orientation_status="plan_strike_only",
+        )
+        deep = make_fault(
+            "F_DEEP",
+            [[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [0.0, 0.0, 8.0]],
+        )
+        level = make_fault(
+            "F_LEVEL",
+            [[0.0, 0.0, 100.0], [20.0, 0.0, 100.0], [0.0, 0.0, 112.0]],
+        )
+        engine = ImplicitModelEngine(nelements=800)
+        engine.build(
+            faults=[flat, deep, level],
+            elevation=106.0,
+            tolerance=6.0,
+        )
+
+        self.assertEqual(engine.added_faults, ["F_LEVEL"])
+        reasons = {item["feature_id"]: item["reason"] for item in engine.skipped}
+        self.assertEqual(reasons["F_FLAT"], "no_defined_plane")
+        self.assertEqual(reasons["F_DEEP"], "outside_elevation_window")
+
 
 class ImplicitApiTests(unittest.TestCase):
     def project(self):

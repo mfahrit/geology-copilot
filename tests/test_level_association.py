@@ -1,5 +1,6 @@
 import unittest
 
+from backend.analysis.enrichment import enrich_feature
 from backend.analysis.fault_correlation import (
     PRIORITY_1_SAME_LEVEL,
     PRIORITY_2_CROSS_LEVEL,
@@ -7,6 +8,7 @@ from backend.analysis.fault_correlation import (
 )
 from backend.modeling.level_association import (
     associate_faults,
+    limits_from_payload,
 )
 from backend.modeling.trace_grouping import merge_coincident_endpoints
 from backend.models.fault import Fault
@@ -145,6 +147,64 @@ class LevelAssociationTests(unittest.TestCase):
             "datamine_field_measurements",
         )
         self.assertFalse(merged[0].attributes["field_measurement_conflict"])
+
+    def test_flat_level_plan_strings_auto_merge_along_strike(self):
+        first = enrich_feature(
+            Fault(
+                fault_id="F1",
+                layer="FAY",
+                source_file="flat-level",
+                geometry={
+                    "type": "POLYLINE",
+                    "points": [
+                        [0.0, 0.0, 1115.0],
+                        [0.0, 10.0, 1115.0],
+                        [0.0, 20.0, 1115.0],
+                    ],
+                },
+                attributes={},
+            )
+        )
+        second = enrich_feature(
+            Fault(
+                fault_id="F2",
+                layer="FAY",
+                source_file="flat-level",
+                geometry={
+                    "type": "POLYLINE",
+                    "points": [
+                        [0.0, 25.0, 1115.0],
+                        [0.0, 35.0, 1115.0],
+                        [0.0, 45.0, 1115.0],
+                    ],
+                },
+                attributes={},
+            )
+        )
+        profile = limits_from_payload(
+            {
+                "limits": {
+                    "same_m": 25,
+                    "nearest_m": 40,
+                    "strike_deg": 30,
+                    "dip_deg": 25,
+                    "band_m": 40,
+                    "far_m": 100,
+                }
+            }
+        )
+
+        self.assertEqual(first.attributes["orientation_status"], "plan_strike_only")
+        self.assertIsNone(first.attributes["dip"])
+        self.assertTrue(first.attributes["orientation_quality"]["plan_strike_only"])
+        candidates = associate_faults([first, second], scale_profile=profile)
+
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["relation_status"], "AUTO_MERGED")
+        self.assertEqual(
+            candidates[0]["continuation_evidence"]["level_stage"],
+            "same_level",
+        )
 
 
 if __name__ == "__main__":

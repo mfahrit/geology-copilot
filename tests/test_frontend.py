@@ -42,21 +42,30 @@ class FrontendPresentationTests(unittest.TestCase):
                 "level-slicer",
                 "level-center",
                 "level-tolerance",
-                "scale-profile",
+                "limit-same",
+                "limit-nearest",
+                "limit-strike",
+                "limit-dip",
+                "limit-band",
+                "limit-far",
                 "level-clear",
                 "level-window",
                 "correlate",
                 "export-filtered-dxf",
                 "view-3d",
                 "view-3d-label",
-                "candidate-rows",
-                "candidate-detail",
                 "report-view",
                 "report-summary",
                 "raster-view",
                 "raster-frame",
             }.issubset(page.ids)
         )
+        self.assertNotIn("scale-profile", html)
+        self.assertIn('id="limit-same"', html)
+        self.assertIn('value="15"', html)
+        self.assertIn('value="40"', html)
+        self.assertIn('value="25"', html)
+        self.assertIn('value="80"', html)
         self.assertNotIn("~1120m Alt Kat", html)
         self.assertNotIn("~1135m Üst Kat", html)
         self.assertNotIn("LEVEL_BOUNDARY_M", (config.FRONTEND_DIR / "js" / "app.js").read_text(encoding="utf-8"))

@@ -9,7 +9,7 @@ from backend.modeling.data_adapter import features_to_observations
 from backend.modeling.fault_optimizer import influence_ellipsoid
 
 SUPPORTED_INTERPOLATORS = ("FDI", "PLI")
-_DEFAULT_DISPLACEMENT = 1.0
+_DEFAULT_DISPLACEMENT = 0.0
 _DEFAULT_MARGIN_FRACTION = 0.1
 _DEFAULT_NELEMENTS = 1000
 
@@ -49,10 +49,23 @@ class ImplicitModelEngine:
         self.added_faults = []
         self.added_contacts = []
 
-    def build(self, faults=None, contacts=None, roi_bbox=None):
-        """Create the model and add every usable fault and contact."""
+    def build(
+        self,
+        faults=None,
+        contacts=None,
+        roi_bbox=None,
+        elevation=None,
+        tolerance=None,
+    ):
+        """Create the model from traces inside the active elevation window.
+
+        There is no fixed fault or contact count. A trace is sent to the
+        interpolator only when a field measurement or a fitted plane defines
+        its dip. Plan-strike traces stay out of the wireframe.
+        """
         faults = list(faults or [])
         contacts = list(contacts or [])
+        window = _elevation_window(elevation, tolerance)
         self.skipped = []
         self.added_faults = []
         self.added_contacts = []
@@ -60,13 +73,13 @@ class ImplicitModelEngine:
         prepared_faults = [
             prepared
             for fault in faults
-            if (prepared := self._prepare_feature(fault, roi_bbox, "fault"))
+            if (prepared := self._prepare_feature(fault, roi_bbox, "fault", window))
             is not None
         ]
         prepared_contacts = [
             prepared
             for contact in contacts
-            if (prepared := self._prepare_feature(contact, roi_bbox, "contact"))
+            if (prepared := self._prepare_feature(contact, roi_bbox, "contact", window))
             is not None
         ]
         prepared = prepared_faults + prepared_contacts
@@ -88,10 +101,17 @@ class ImplicitModelEngine:
             self._add_contact(item)
         return self.model
 
-    def _prepare_feature(self, feature, roi_bbox, kind):
+    def _prepare_feature(self, feature, roi_bbox, kind, window):
         feature_id = getattr(feature, "id", None)
         try:
-            points = _roi_points(_feature_points(feature), roi_bbox)
+            raw_points = _feature_points(feature)
+            if not _overlaps_elevation(raw_points, window):
+                self._skip(feature_id, kind, "outside_elevation_window")
+                return None
+            if not _has_defined_plane(feature):
+                self._skip(feature_id, kind, "no_defined_plane")
+                return None
+            points = _roi_points(raw_points, roi_bbox)
             if not points:
                 self._skip(feature_id, kind, "outside_roi")
                 return None
@@ -113,8 +133,13 @@ class ImplicitModelEngine:
     def _add_fault(self, item):
         feature = item["feature"]
         try:
-            ellipsoid = influence_ellipsoid(_FeatureView(feature, item["points"]))
+            view = _FeatureView(feature, item["points"])
+            ellipsoid = influence_ellipsoid(view)
             displacement = _displacement(feature, self.displacement)
+            dip = _dip(view)
+            if dip is None:
+                self._skip(feature.id, "fault", "no_defined_plane")
+                return
             normal = (
                 item["observations"][0]["nx"],
                 item["observations"][0]["ny"],
@@ -130,7 +155,7 @@ class ImplicitModelEngine:
                 minor_axis=ellipsoid["minor_axis"] or None,
                 fault_center=_centroid(item["points"]),
                 fault_normal_vector=normal,
-                fault_dip=_dip(feature),
+                fault_dip=dip,
             )
         except Exception as error:
             self._skip(feature.id, "fault", f"build_failed: {error}")
@@ -186,7 +211,7 @@ def point_in_roi(point, roi_bbox):
 class _FeatureView:
     def __init__(self, feature, points):
         self.id = feature.id
-        self.attributes = feature.attributes
+        self.attributes = _surface_attributes(feature)
         self.geological_context = getattr(feature, "geological_context", None)
         self.points = points
         self.geometry = {"points": points}
@@ -224,6 +249,66 @@ def _centroid(points):
     )
 
 
+def _elevation_window(elevation, tolerance):
+    if elevation is None and tolerance is None:
+        return None
+    if elevation is None:
+        raise ValueError("elevation is required when tolerance is set.")
+    if isinstance(elevation, bool) or not isinstance(elevation, (int, float)) or not math.isfinite(elevation):
+        raise ValueError("elevation must be a finite number.")
+    if tolerance is None:
+        tolerance = 0.0
+    if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("tolerance must be zero or a positive finite number.")
+    return float(elevation), float(tolerance)
+
+
+def _overlaps_elevation(points, window):
+    if window is None:
+        return True
+    elevations = [float(point[2]) for point in points]
+    if not elevations:
+        return False
+    center, tolerance = window
+    return max(elevations) >= center - tolerance and min(elevations) <= center + tolerance
+
+
+def _has_defined_plane(feature):
+    attributes = getattr(feature, "attributes", None) or {}
+    if attributes.get("field_measurement_conflict"):
+        return False
+    if _number(attributes.get("datamine_dip")) is not None and _number(attributes.get("datamine_strike")) is not None:
+        return True
+    if attributes.get("orientation_status") == "plan_strike_only":
+        return False
+    if (
+        attributes.get("orientation_status") == "computed_unvalidated"
+        and _number(attributes.get("dip")) is not None
+        and _number(attributes.get("dip_direction")) is not None
+    ):
+        return True
+    return (
+        _number(attributes.get("dip")) is not None
+        and _number(attributes.get("nx")) is not None
+        and _number(attributes.get("ny")) is not None
+        and _number(attributes.get("nz")) is not None
+    )
+
+
+def _surface_attributes(feature):
+    attributes = dict(getattr(feature, "attributes", None) or {})
+    if _number(attributes.get("dip")) is not None and _number(attributes.get("dip_direction")) is not None:
+        return attributes
+    dip = _number(attributes.get("datamine_dip"))
+    strike = _number(attributes.get("datamine_strike"))
+    if dip is None or strike is None:
+        return attributes
+    attributes["dip"] = dip
+    direction = _number(attributes.get("datamine_dip_direction"))
+    attributes["dip_direction"] = (strike + 90.0) % 360.0 if direction is None else direction
+    return attributes
+
+
 def _displacement(feature, default):
     value = (feature.attributes or {}).get("displacement", default)
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
@@ -232,7 +317,14 @@ def _displacement(feature, default):
 
 
 def _dip(feature):
-    dip = (feature.attributes or {}).get("dip", 90.0)
-    if isinstance(dip, bool) or not isinstance(dip, (int, float)) or not math.isfinite(dip):
-        return 90.0
-    return float(dip)
+    attributes = feature.attributes or {}
+    dip = _number(attributes.get("dip"))
+    if dip is None:
+        dip = _number(attributes.get("datamine_dip"))
+    return dip
+
+
+def _number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return float(value)

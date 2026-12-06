@@ -1,12 +1,9 @@
 import gzip
-import io
 import json
 import math
 import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
-
-import ezdxf
 
 from backend import config
 from backend.agents.chief_geologist import build_chief_geologist_report
@@ -25,10 +22,15 @@ from backend.dxf.dxf_import import (
 from backend.analysis.enrichment import enrich_feature
 from backend.loaders.geology_loader import load_geology
 from backend.modeling.implicit_engine import ImplicitModelEngine, point_in_roi
+from backend.modeling.level_card import build_level_card
+from backend.modeling.filtered_dxf_export import (
+    build_filtered_dxf,
+    pack_filtered_dxf_zip,
+)
 from backend.modeling.level_association import (
-    SCALE_PROFILES,
     associate_fault_contacts,
     associate_faults,
+    limits_from_payload,
 )
 from backend.modeling.trace_grouping import select_model_traces
 from backend.modeling.mesh_serializer import (
@@ -109,6 +111,7 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
     interpolator = payload.get("interpolator", "FDI")
     engine = ImplicitModelEngine(interpolator=interpolator)
     roi = _roi_bbox(payload.get("roi_bbox"))
+    elevation, tolerance = _z_window(payload)
     faults, contacts = _model_features(project_data.get("features") or [])
     faults = [feature for feature in faults if _hits_roi(feature, roi)]
     contacts = [feature for feature in contacts if _hits_roi(feature, roi)]
@@ -121,6 +124,8 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         faults=faults,
         contacts=contacts,
         roi_bbox=roi,
+        elevation=elevation,
+        tolerance=tolerance,
     )
     serialized = serialize_model(model)
     intersections = summarize_fault_contact_intersections(serialized["meshes"])
@@ -325,9 +330,7 @@ def correlate_project(payload, database_path=None):
     """Run correlation for the requested level and scale profile only."""
     if not isinstance(payload, dict):
         raise ValueError("JSON request body must be an object.")
-    profile = payload.get("scale_profile") or "acik_ocak_galeri"
-    if profile not in SCALE_PROFILES:
-        raise ValueError("Bilinmeyen ölçek profili.")
+    profile = limits_from_payload(payload)
     elevation, tolerance = _z_window(payload)
     project_data = get_project_data(database_path)
     faults, contacts = _model_features(project_data.get("features") or [])
@@ -353,6 +356,7 @@ def correlate_project(payload, database_path=None):
         selected_contacts,
         scale_profile=profile,
     )
+    contact_continuations = associate_faults(selected_contacts, scale_profile=profile)
     enriched = {feature.id: feature for feature in selected_faults + selected_contacts}
     faults = [enriched.get(feature.id, feature) for feature in faults]
     contacts = [enriched.get(feature.id, feature) for feature in contacts]
@@ -363,52 +367,61 @@ def correlate_project(payload, database_path=None):
         contact_candidates,
         database_path,
     )
+    fault_auto_merged = sum(
+        1
+        for candidate in fault_candidates
+        if candidate.get("relation_status") == "AUTO_MERGED"
+    )
+    contact_auto_merged = sum(
+        1
+        for candidate in contact_continuations
+        if candidate.get("relation_status") == "AUTO_MERGED"
+    )
     return {
         "correlated": True,
-        "scale_profile": profile,
+        "scale_profile": profile if isinstance(profile, str) else "custom",
         "z": elevation,
         "tolerance_m": tolerance,
         "fault_count": len(selected_faults),
         "contact_count": len(selected_contacts),
+        "faults_with_orientation": sum(
+            1 for feature in selected_faults if _has_orientation(feature)
+        ),
+        "contacts_with_orientation": sum(
+            1 for feature in selected_contacts if _has_orientation(feature)
+        ),
         "fault_candidate_count": len(fault_candidates),
         "fault_contact_candidate_count": len(contact_candidates),
+        "fault_auto_merged_count": fault_auto_merged,
+        "contact_auto_merged_count": contact_auto_merged,
+        "contact_continuations": contact_continuations,
     }
 
 
-def _dxf_layer_name(layer):
-    text = str(layer or "0").replace("\x00", "")
-    cleaned = "".join(character for character in text if character not in '<>/\\":;?*|,=`')
-    cleaned = cleaned.strip() or "0"
-    return cleaned[:255]
-
-
 def export_filtered_dxf(payload, database_path=None):
-    """Write the elevation window to a DXF of 3D polylines."""
+    """Write string and wireframe DXF files for the elevation window."""
     elevation, tolerance = _z_window(payload)
     if elevation is None:
         raise ValueError("Filtreli DXF için hedef kot gerekir.")
-    selected = [
-        feature
-        for feature in get_project_data(database_path).get("features") or []
-        if _in_z_window(feature, elevation, tolerance)
-        and len(_feature_points(feature)) >= 2
-    ]
-    if not selected:
-        raise ValueError("Seçilen kot aralığında geometri yok.")
-    document = ezdxf.new("R2010")
-    modelspace = document.modelspace()
-    for feature in selected:
-        layer = _dxf_layer_name(feature.get("layer"))
-        if layer not in document.layers:
-            document.layers.add(layer)
-        points = [
-            (float(point[0]), float(point[1]), float(point[2]))
-            for point in _feature_points(feature)
-        ]
-        modelspace.add_polyline3d(points, dxfattribs={"layer": layer})
-    stream = io.StringIO()
-    document.write(stream)
-    return stream.getvalue().encode("utf-8"), len(selected)
+    profile = limits_from_payload(payload)
+    cached = implicit_model_meshes()
+    meshes = None if cached is None else cached.get("meshes")
+    export = build_filtered_dxf(
+        get_project_data(database_path).get("features") or [],
+        elevation=elevation,
+        tolerance=tolerance,
+        scale_profile=profile,
+        meshes=meshes,
+    )
+    counts = export["counts"]
+    return (
+        pack_filtered_dxf_zip(export),
+        counts["feature_count"],
+        counts["joined_count"],
+        counts["surface_count"],
+        counts["strike_dip_count"],
+        counts["surface_edge_count"],
+    )
 
 
 class GeologyRequestHandler(BaseHTTPRequestHandler):
@@ -477,6 +490,9 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
             return
         if route == "/api/report":
             self._send_json(build_chief_geologist_report(project_data_for_report()))
+            return
+        if route == "/api/level-card":
+            self._send_json(build_level_card(get_project_data()))
             return
         if route == "/api/model/meshes":
             meshes = implicit_model_meshes()
@@ -594,18 +610,29 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                 return
 
             if route == "/api/export/filtered-dxf":
-                dxf_bytes, count = export_filtered_dxf(payload)
+                (
+                    zip_bytes,
+                    count,
+                    joined,
+                    surfaces,
+                    strike_dip,
+                    surface_edges,
+                ) = export_filtered_dxf(payload)
                 self.send_response(200)
-                self.send_header("Content-Type", "application/dxf")
+                self.send_header("Content-Type", "application/zip")
                 self.send_header(
                     "Content-Disposition",
-                    'attachment; filename="filtreli-kot.dxf"',
+                    'attachment; filename="filtreli-kot.zip"',
                 )
                 self.send_header("X-Feature-Count", str(count))
-                self.send_header("Content-Length", str(len(dxf_bytes)))
+                self.send_header("X-Joined-Count", str(joined))
+                self.send_header("X-Surface-Count", str(surfaces))
+                self.send_header("X-StrikeDip-Count", str(strike_dip))
+                self.send_header("X-Surface-Edge-Count", str(surface_edges))
+                self.send_header("Content-Length", str(len(zip_bytes)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
-                self._write_chunked(dxf_bytes)
+                self._write_chunked(zip_bytes)
                 return
 
             self.send_error(404)

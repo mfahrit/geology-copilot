@@ -7,6 +7,10 @@ class Contact(Feature):
         "unit_b": None,
         "contact_type": None,
         "stratigraphic_order": None,
+        "ore_body": None,
+        "ore_wall": None,
+        "boundary_role": None,
+        "geologist_note": None,
         "interpretation_status": "unclassified",
     }
 

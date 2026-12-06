@@ -1,9 +1,6 @@
 import unittest
 
-from backend.modeling.trace_grouping import (
-    MAX_IMPLICIT_FAULTS,
-    select_model_traces,
-)
+from backend.modeling.trace_grouping import select_model_traces
 from backend.models.fault import Fault
 
 
@@ -108,7 +105,8 @@ class TraceGroupingTests(unittest.TestCase):
         self.assertEqual(faults, [])
         self.assertEqual(stats["modeled_faults"], 0)
 
-    def test_surface_count_never_exceeds_the_model_cap(self):
+    def test_every_defined_plane_is_kept_without_a_count_cap(self):
+        count = 75
         faults = [
             make_fault(
                 f"F{index:03d}",
@@ -118,14 +116,14 @@ class TraceGroupingTests(unittest.TestCase):
                     [index * 100.0, 0.0, 12.0],
                 ],
             )
-            for index in range(MAX_IMPLICIT_FAULTS + 15)
+            for index in range(count)
         ]
 
         selected, _contacts, stats = select_model_traces(faults, [])
 
-        self.assertEqual(len(selected), MAX_IMPLICIT_FAULTS)
-        self.assertEqual(stats["input_faults"], MAX_IMPLICIT_FAULTS + 15)
-        self.assertEqual(stats["modeled_faults"], MAX_IMPLICIT_FAULTS)
+        self.assertEqual(len(selected), count)
+        self.assertEqual(stats["input_faults"], count)
+        self.assertEqual(stats["modeled_faults"], count)
 
     def test_different_layers_do_not_merge(self):
         first = make_fault(

@@ -1,8 +1,15 @@
 import unittest
 from pathlib import Path
 
+from unittest.mock import patch
+
 from backend import config
-from backend.dxf.dxf_import import export_uploaded_dxf, parse_multipart_files
+from backend.dxf.dxf_import import (
+    apply_saved_dxf_sources,
+    export_uploaded_dxf,
+    import_project_dxf,
+    parse_multipart_files,
+)
 
 
 class DxfImportTests(unittest.TestCase):
@@ -100,6 +107,74 @@ class DxfImportTests(unittest.TestCase):
             layers = {entity.dxf.layer for entity in kept.modelspace()}
             self.assertEqual(layers, {"FAY"})
             self.assertEqual(len(list(kept.modelspace())), 1)
+
+    def test_contact_only_import_clears_the_other_dxf(self):
+        self._assert_single_side_import("contact", "KONTAK", "yalniz_kontak.dxf")
+
+    def test_fault_only_import_clears_the_other_dxf(self):
+        self._assert_single_side_import("fault", "FAY", "yalniz_fay.dxf")
+
+    def _assert_single_side_import(self, kind, layer, filename):
+        import json
+        import tempfile
+
+        import ezdxf
+
+        document = ezdxf.new()
+        document.modelspace().add_line(
+            (0, 0, 100),
+            (10, 0, 100),
+            dxfattribs={"layer": layer},
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            source = folder / filename
+            document.saveas(source)
+            previous = {
+                "FAULT_DXF": config.FAULT_DXF,
+                "CONTACT_DXF": config.CONTACT_DXF,
+                "FAULTS_JSON": config.FAULTS_JSON,
+                "CONTACTS_JSON": config.CONTACTS_JSON,
+                "DATA_DIR": config.DATA_DIR,
+            }
+            config.DATA_DIR = folder
+            config.FAULTS_JSON = folder / "faults.json"
+            config.CONTACTS_JSON = folder / "contacts.json"
+            config.FAULT_DXF = previous["FAULT_DXF"]
+            config.CONTACT_DXF = previous["CONTACT_DXF"]
+            try:
+                with patch(
+                    "backend.server.refresh_project_data",
+                    return_value=(0, 1),
+                ):
+                    result = import_project_dxf({kind: (filename, source.read_bytes())})
+                kept = "fault" if kind == "fault" else "contact"
+                cleared = "contact" if kind == "fault" else "fault"
+                self.assertEqual(result[f"{kept}_file"], filename)
+                self.assertIsNone(result[f"{cleared}_file"])
+                cleared_json = (
+                    config.CONTACTS_JSON if kind == "fault" else config.FAULTS_JSON
+                )
+                self.assertEqual(json.loads(cleared_json.read_text(encoding="utf-8")), [])
+                active = config.CONTACT_DXF if kind == "fault" else config.FAULT_DXF
+                self.assertEqual(active.name, "_secilmedi.dxf")
+                self.assertNotEqual(active.resolve(), previous[f"{cleared.upper()}_DXF"].resolve())
+                manifest = json.loads(
+                    (folder / "imports" / "active.json").read_text(encoding="utf-8")
+                )
+                self.assertIsNone(manifest[cleared])
+                self.assertTrue(str(manifest[kept]).endswith(filename))
+
+                config.FAULT_DXF = previous["FAULT_DXF"]
+                config.CONTACT_DXF = previous["CONTACT_DXF"]
+                apply_saved_dxf_sources()
+                reopened = config.FAULT_DXF if kind == "fault" else config.CONTACT_DXF
+                untouched = config.CONTACT_DXF if kind == "fault" else config.FAULT_DXF
+                self.assertEqual(reopened.name, filename)
+                self.assertEqual(untouched.name, "_secilmedi.dxf")
+            finally:
+                for name, value in previous.items():
+                    setattr(config, name, value)
 
     def test_rejects_a_file_that_is_not_dxf(self):
         import tempfile

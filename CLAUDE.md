@@ -1,37 +1,42 @@
 # DXF Fault / Contact Analysis Tool (Geology Copilot)
 
 ## Proje Amacı
-DXF dosyalarından fay ve kontak geometrilerini okuyarak jeolojik analiz ve 3B örtük modelleme yapmak.
+DXF fay ve kontak izlerinden yapısal analiz ve 3B örtük yüzey üretmek.
+Yüzey bir litoloji, tenör veya kaynak modeli değildir.
 
 ## Mevcut Durum
-Çalışıyor (V0.6 Tamamlandı):
-- DXF okuma ve katman ayrıştırma (`backend/dxf/`)
-- Fault ve Contact tespiti (`backend/models/`, `backend/loaders/`)
-- PCA Plane Fitting, Strike / Dip / Dip Direction hesaplama (`backend/analysis/`)
-- Fay korelasyonu ve yapısal ilişkiler (`fault_correlation.py`, `geological_relations.py`)
+V0.6 yapısal okuma ve V0.7 örtük yüzey motoru çalışıyor.
+Ayrıntı `PROJECT_MEMORY.md` ve `ROADMAP_V07.md` içindedir.
 
-Aktif Hedef (V0.7):
-- `backend/modeling/` altında LoopStructural tabanlı 3B yüzey modelleme motoru.
+- DXF, PCA (strike / dip / dip direction), saha etiketi karşılaştırması ve aday ilişkiler duruyor.
+- `backend/modeling/` LoopStructural yüzeyini kuruyor: seyreltme, etki elipsoidi, FDI/PLI, ROI, mesh, uç birleştirme (en fazla 60 fay / 30 kontak), kot bantlı devam adayı.
+- `POST /api/model/build` ve `GET /api/model/meshes` bağlı.
+- Kesme listesi (`fault_optimizer.py`) motora uygulanmıyor. Atım yoksa yer değiştirme 1 m. Kontak skalerı boşsa 0.
+- Fay–kontak kesişimi, mesh köşe noktalarının yakınlığıdır.
+
+Aktif hedef, `PROJECT_MEMORY.md` sırasıdır. Jeolojik model işi henüz başlanmamıştır:
+birimli kontak, uydurma atımın kalkması, devam ile kesmenin ayrılması,
+yatay galeri izinde PCA eğiminin bastırılması, tutulan kota karşı yüzey sınaması.
 
 ## Proje Yapısı
 backend/
   ├── dxf/          (DOKUNMA)
-  ├── analysis/     (DOKUNMA)
+  ├── analysis/     (DOKUNMA: plane_analysis.py ve mevcut metrikler)
   ├── models/
   ├── loaders/
   ├── agents/
-  └── modeling/     (V0.7 Yeni Motor Katmanı)
+  └── modeling/     (yeni jeolojik iş buraya)
 frontend/
 tests/
 data/
 
 ## Geliştirme Kuralları
-1. Çalışan PCA (`plane_analysis.py`) ve DXF parser (`parser.py`, `importer.py`) kodlarına DOKUNMA.
-2. Büyük refactor yapma; yeni özellikleri `backend/modeling/` altında modüler olarak ekle.
-3. Sadece ilgili görevde belirtilen dosyaları incele, tüm repository'i tarama.
-4. `PROMPT_QUEUE_V07.md` içindeki görevleri yürütürken her görev öncesi 3 maddelik kısa plan yaz, ardından doğrudan kod değişikliklerini uygula ve `pytest` ile doğrula.
-5. Terminal komutlarında yalnızca aktif Python 3.12 ortamını (`.\.venv\Scripts\python.exe` / `pytest`) kullan; sunucuyu (`backend.server`) başlatma ve `test_server.py` çalıştırma.
+1. `plane_analysis.py`, `parser.py` ve `importer.py` dosyalarına dokunma.
+2. Büyük refactor yapma. Yeni iş `backend/modeling/` altında, mevcut veri modeli üzerinden gelsin.
+3. Yalnızca görevin dosyalarına bak. Tüm depoyu tarama.
+4. Kod değişikliğinden önce 3 maddelik kısa plan yaz. Yalnızca o dosyaları değiştir. `pytest` geçmeden sonraki işe geçme.
+5. Terminalde yalnızca `.\.venv\Scripts\python.exe` ve `pytest` kullan. `backend.server` başlatma. `test_server.py` çalıştırma.
 
 ## Tercihler ve Öncelikler
-- Küçük, test odaklı adımlar (Testler geçmeden sonraki göreve geçme).
-- Öncelik sırası: 1. Doğruluk, 2. Kararlılık, 3. Bakım kolaylığı, 4. Performans, 5. Görsellik.
+Küçük, test odaklı adımlar.
+Sıra: 1. Doğruluk, 2. Kararlılık, 3. Bakım kolaylığı, 4. Performans, 5. Görsellik.

@@ -2,8 +2,8 @@
 
 Only fragments whose endpoints coincide become one string. Traces that are
 merely close, or that share a similar plane, stay separate. Implicit
-modeling then keeps the longest results, up to a fixed surface cap, so a
-raw mine DXF cannot start one interpolator per fragment.
+modeling then keeps every joined trace that defines a plane. The active
+elevation window, not a fixed surface count, decides what is built.
 """
 
 import math
@@ -13,8 +13,6 @@ from backend.analysis.spatial_metrics import plane_normal
 from backend.models.contact import Contact
 from backend.models.fault import Fault
 
-MAX_IMPLICIT_FAULTS = 60
-MAX_IMPLICIT_CONTACTS = 30
 _COINCIDENT_ENDPOINT_M = 0.05
 _MIN_GROUP_LENGTH_M = 20.0
 _MIN_GROUP_MEMBERS = 4
@@ -109,21 +107,14 @@ def _reconcile_labels(feature, members):
 
 
 def select_model_traces(faults, contacts):
-    """Return strings joined only at coincident endpoints, capped for modeling.
+    """Return strings joined only at coincident endpoints.
 
     A single trace is unchanged. Two traces become one string when an end of
-    each lies within 5 cm and they belong to the same layer.
+    each lies within 5 cm and they belong to the same layer. Every resulting
+    trace with a defined plane is kept.
     """
-    selected_faults, fault_stats = _select_kind(
-        list(faults or []),
-        MAX_IMPLICIT_FAULTS,
-        Fault,
-    )
-    selected_contacts, contact_stats = _select_kind(
-        list(contacts or []),
-        MAX_IMPLICIT_CONTACTS,
-        Contact,
-    )
+    selected_faults, fault_stats = _select_kind(list(faults or []), Fault)
+    selected_contacts, contact_stats = _select_kind(list(contacts or []), Contact)
     stats = {
         "input_faults": fault_stats["input_count"],
         "input_contacts": contact_stats["input_count"],
@@ -133,7 +124,7 @@ def select_model_traces(faults, contacts):
     return selected_faults, selected_contacts, stats
 
 
-def _select_kind(features, limit, feature_class):
+def _select_kind(features, feature_class):
     usable = [feature for feature in features if _points(feature)]
     if not usable:
         return [], {"input_count": 0}
@@ -145,7 +136,7 @@ def _select_kind(features, limit, feature_class):
         if feature is not None and _keep_group(members, feature):
             grouped.append(feature)
     grouped.sort(key=_length, reverse=True)
-    return grouped[:limit], {"input_count": len(usable)}
+    return grouped, {"input_count": len(usable)}
 
 
 def _components(features):
@@ -212,10 +203,11 @@ def _group_feature(members, feature_class):
     attributes.update(analyze_fault_orientation(points))
     attributes["grouped_trace_count"] = len(members)
     attributes["length_3d"] = sum(_length(member) for member in members)
-    if attributes.get("orientation_status") != "computed_unvalidated":
+    if attributes.get("orientation_status") == "computed_unvalidated":
+        normal = plane_normal(attributes["dip"], attributes["dip_direction"])
+        attributes["nx"], attributes["ny"], attributes["nz"] = normal
+    elif not _has_field_plane(attributes):
         return None
-    normal = plane_normal(attributes["dip"], attributes["dip_direction"])
-    attributes["nx"], attributes["ny"], attributes["nz"] = normal
 
     geometry = {
         "type": "POLYLINE",
@@ -285,9 +277,23 @@ def _keep_group(members, feature):
 
 def _modelable(feature):
     attributes = feature.attributes or {}
+    if attributes.get("field_measurement_conflict"):
+        return False
+    if _has_field_plane(attributes):
+        return True
+    if attributes.get("orientation_status") == "plan_strike_only":
+        return False
     if attributes.get("orientation_status") == "computed_unvalidated":
-        return "dip" in attributes and "dip_direction" in attributes
-    return all(key in attributes for key in ("nx", "ny", "nz"))
+        return _is_number(attributes.get("dip")) and _is_number(attributes.get("dip_direction"))
+    return all(_is_number(attributes.get(key)) for key in ("nx", "ny", "nz")) and _is_number(
+        attributes.get("dip")
+    )
+
+
+def _has_field_plane(attributes):
+    return _is_number(attributes.get("datamine_dip")) and _is_number(
+        attributes.get("datamine_strike")
+    )
 
 
 def _endpoint_keys(feature):

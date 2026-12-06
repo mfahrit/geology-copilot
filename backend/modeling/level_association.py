@@ -5,8 +5,8 @@ A wider pair is created only by stepping out from a pair that already exists:
 first 6–20 m, then 20–40 m. A reading at 100 m is never paired directly with
 one at 1000 m.
 
-An optional scale profile widens those distances for field or regional work.
-The default, used when no profile is passed, stays the gallery limits above.
+Named scale profiles are the gallery and the standard field. The default,
+used when no profile is passed, stays the gallery limits above.
 """
 
 import math
@@ -60,25 +60,61 @@ SCALE_PROFILES = {
             (40.0, 80.0, "band_40_80", PRIORITY_3_STEP_LEVEL),
         ),
     },
-    "bolgesel_tektonik": {
-        "same": 40.0,
-        "nearest": 150.0,
-        "strike": 35.0,
-        "dip": 30.0,
-        "bands": (
-            (40.0, 120.0, "band_40_120", PRIORITY_2_CROSS_LEVEL),
-            (120.0, 300.0, "band_120_300", PRIORITY_3_STEP_LEVEL),
-        ),
-    },
 }
 
 
 def _push_profile(scale_profile):
     if scale_profile is None:
         return _profile_limits.set(None)
+    if isinstance(scale_profile, dict):
+        if "same" not in scale_profile or "bands" not in scale_profile:
+            raise ValueError("Ölçek sınırları eksik.")
+        return _profile_limits.set(scale_profile)
     if scale_profile not in SCALE_PROFILES:
         raise ValueError(f"Unknown scale profile: {scale_profile}")
     return _profile_limits.set(SCALE_PROFILES[scale_profile])
+
+
+def limits_from_payload(payload):
+    """Named profile, or the six numbers typed in the filter boxes."""
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    raw = payload.get("limits")
+    if not raw:
+        profile = payload.get("scale_profile") or "acik_ocak_galeri"
+        if profile not in SCALE_PROFILES:
+            raise ValueError("Bilinmeyen ölçek profili.")
+        return profile
+    if not isinstance(raw, dict):
+        raise ValueError("Sınırlar bir nesne olmalı.")
+
+    def number(name, low, high):
+        value = raw.get(name)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{name} sayı olmalı.")
+        if not math.isfinite(value) or not low <= float(value) <= high:
+            raise ValueError(f"{name} {low} ile {high} arasında olmalı.")
+        return float(value)
+
+    same = number("same_m", 0, 5000)
+    nearest = number("nearest_m", 0, 5000)
+    strike = number("strike_deg", 0, 180)
+    dip = number("dip_deg", 0, 90)
+    band = number("band_m", 0, 10000)
+    far = number("far_m", 0, 10000)
+    if not same < band < far:
+        raise ValueError("Aynı kot, ara kot ve uzak kot küçükten büyüğe olmalı.")
+    return {
+        "custom": True,
+        "same": same,
+        "nearest": nearest,
+        "strike": strike,
+        "dip": dip,
+        "bands": (
+            (same, band, "band_custom_1", PRIORITY_2_CROSS_LEVEL),
+            (band, far, "band_custom_2", PRIORITY_3_STEP_LEVEL),
+        ),
+    }
 
 
 def _same_level_m():
@@ -259,7 +295,17 @@ def _strike_vector(feature):
     return (math.sin(strike), math.cos(strike))
 
 
+def _custom_limits():
+    limits = _profile_limits.get()
+    if isinstance(limits, dict) and limits.get("custom"):
+        return limits
+    return None
+
+
 def _mark_auto_merged(candidates):
+    custom = _custom_limits()
+    distance_limit = custom["nearest"] if custom else _AUTO_DISTANCE_M
+    z_limit = custom["same"] if custom else _AUTO_Z_M
     for candidate in candidates:
         evidence = candidate["continuation_evidence"]
         geometry = candidate["geometry"]
@@ -267,14 +313,16 @@ def _mark_auto_merged(candidates):
             evidence["end_gap_a_m"],
             evidence["end_gap_b_m"],
         )
-        close = min(endpoint_gap, geometry["centroid_distance_m"]) <= _AUTO_DISTANCE_M
+        close = min(endpoint_gap, geometry["centroid_distance_m"]) <= distance_limit
         same_elevation = (
-            evidence["z_interval_gap_m"] <= _AUTO_Z_M
-            and evidence["centroid_z_difference_m"] <= _AUTO_Z_M
+            evidence["z_interval_gap_m"] <= z_limit
+            and evidence["centroid_z_difference_m"] <= z_limit
         )
-        aligned = (
-            evidence["strike_difference_deg"] <= _AUTO_ANGLE_DEG
-            and evidence["dip_difference_deg"] <= _AUTO_ANGLE_DEG
+        strike_limit = custom["strike"] if custom else _AUTO_ANGLE_DEG
+        dip_limit = custom["dip"] if custom else _AUTO_ANGLE_DEG
+        dip_difference = evidence["dip_difference_deg"]
+        aligned = evidence["strike_difference_deg"] <= strike_limit and (
+            dip_difference is None or dip_difference <= dip_limit
         )
         if evidence["level_stage"] == "same_level" and close and same_elevation and aligned:
             candidate["relation_status"] = "AUTO_MERGED"
@@ -400,12 +448,13 @@ def _candidate(first, second, gap, stage, tier, kind):
     point_metrics = measure_point_clouds(first.points, second.points)
     first_attitude = _attitude(first)
     second_attitude = _attitude(second)
+    strike_difference, dip_difference = _pair_angles(first, second)
     evidence = {
         "level_stage": stage,
         "z_interval_gap_m": gap,
         "orientation_source": first_attitude[3],
-        "strike_difference_deg": _strike_difference(first_attitude[0], second_attitude[0]),
-        "dip_difference_deg": abs(first_attitude[1] - second_attitude[1]),
+        "strike_difference_deg": strike_difference,
+        "dip_difference_deg": dip_difference,
         "centroid_z_difference_m": abs(centroid(first.points)[2] - centroid(second.points)[2]),
         "plane_to_centroid_distance_m": None,
         "nearest_sample_distance_m": point_metrics["nearest_sample_distance_m"],
@@ -460,11 +509,18 @@ def _attitude(feature):
         dip = float(attributes["datamine_dip"])
         direction = float(attributes.get("datamine_dip_direction", (strike + 90) % 360))
         return strike, dip, direction, "datamine_field_measurements"
+    if attributes.get("orientation_status") == "plan_strike_only" and "strike" in attributes:
+        return (
+            float(attributes["strike"]),
+            _finite_or_none(attributes.get("dip")),
+            _finite_or_none(attributes.get("dip_direction")),
+            "plan_strike",
+        )
     if (
         attributes.get("orientation_status") == "computed_unvalidated"
         and "strike" in attributes
-        and "dip" in attributes
-        and "dip_direction" in attributes
+        and _finite_or_none(attributes.get("dip")) is not None
+        and _finite_or_none(attributes.get("dip_direction")) is not None
     ):
         source = (
             "merged_plane"
@@ -480,16 +536,84 @@ def _attitude(feature):
     return None
 
 
+def _finite_or_none(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not math.isfinite(value):
+        return None
+    return float(value)
+
+
+def _pair_angles(first, second):
+    """Compare the tips that face each other, not the mean of each trace.
+
+    A curved fault can change direction along its length. The strike and the
+    plunge used here belong to the end segment nearest the other trace.
+    """
+    first_tip = _end_segment_angles(first, second)
+    second_tip = _end_segment_angles(second, first)
+    first_attitude = _attitude(first)
+    second_attitude = _attitude(second)
+    if first_tip is not None and second_tip is not None:
+        return (
+            _strike_difference(first_tip[0], second_tip[0]),
+            abs(first_tip[1] - second_tip[1]),
+        )
+    strike_difference = _strike_difference(first_attitude[0], second_attitude[0])
+    if first_attitude[1] is None or second_attitude[1] is None:
+        return strike_difference, None
+    return strike_difference, abs(first_attitude[1] - second_attitude[1])
+
+
+def _end_segment_angles(feature, other):
+    points = list(getattr(feature, "points", ()) or [])
+    other_points = list(getattr(other, "points", ()) or [])
+    if len(points) < 2 or not other_points:
+        return None
+    tip_index = min(
+        range(len(points)),
+        key=lambda index: min(
+            _horizontal_point_distance(points[index], point) for point in other_points
+        ),
+    )
+    if tip_index == 0:
+        incident = ((points[0], points[1]),)
+    elif tip_index == len(points) - 1:
+        incident = ((points[-2], points[-1]),)
+    else:
+        incident = (
+            (points[tip_index - 1], points[tip_index]),
+            (points[tip_index], points[tip_index + 1]),
+        )
+    best = None
+    best_key = None
+    for start, end in incident:
+        east = float(end[0]) - float(start[0])
+        north = float(end[1]) - float(start[1])
+        rise = float(end[2]) - float(start[2])
+        horizontal = math.hypot(east, north)
+        if horizontal < 0.01:
+            continue
+        plunge = math.degrees(math.atan2(abs(rise), horizontal))
+        strike = math.degrees(math.atan2(east, north)) % 360.0
+        key = (horizontal, -plunge)
+        if best_key is None or key > best_key:
+            best_key = key
+            best = (strike, plunge)
+    return best
+
+
 def _orientation_compatible(first, second):
     first_attitude = _attitude(first)
     second_attitude = _attitude(second)
     if first_attitude is None or second_attitude is None:
         return False
-    return (
-        _strike_difference(first_attitude[0], second_attitude[0])
-        <= _max_strike()
-        and abs(first_attitude[1] - second_attitude[1]) <= _max_dip()
-    )
+    strike_difference, dip_difference = _pair_angles(first, second)
+    if strike_difference > _max_strike():
+        return False
+    if dip_difference is None:
+        return True
+    return dip_difference <= _max_dip()
 
 
 def _continues_along_strike(first, second):
@@ -527,6 +651,148 @@ def _xy_keys(feature):
         (math.floor(min(xs) / _cell_m()), math.floor(min(ys) / _cell_m())),
         (math.floor(max(xs) / _cell_m()), math.floor(max(ys) / _cell_m())),
     }
+
+
+def continuation_polylines(features, scale_profile=None):
+    """Join same-kind traces the auto-merge rule already treats as one string.
+
+    Only pairs whose polyline ends lie within the auto-merge distance are
+    written as one 3D polyline. A close centroid with distant ends stays
+    separate, so stacked traces are not bridged.
+    """
+    usable = [feature for feature in features if len(getattr(feature, "points", ())) >= 2]
+    if not usable:
+        return []
+    parent = list(range(len(usable)))
+
+    def find(index):
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left, right):
+        left, right = find(left), find(right)
+        if left != right:
+            parent[right] = left
+
+    join_limit = _AUTO_DISTANCE_M
+    if isinstance(scale_profile, dict) and scale_profile.get("custom"):
+        join_limit = float(scale_profile["nearest"])
+    index_by_id = {feature.id: index for index, feature in enumerate(usable)}
+    for candidate in associate_faults(usable, scale_profile=scale_profile):
+        if candidate.get("relation_status") != "AUTO_MERGED":
+            continue
+        left = index_by_id.get(candidate.get("fault_a"))
+        right = index_by_id.get(candidate.get("fault_b"))
+        if left is None or right is None:
+            continue
+        if _endpoint_distance(usable[left], usable[right]) > join_limit:
+            continue
+        union(left, right)
+
+    groups = {}
+    for index, feature in enumerate(usable):
+        groups.setdefault(find(index), []).append(feature)
+
+    polylines = []
+    for members in groups.values():
+        for used, points in _stitch_members(members, join_limit):
+            seed = max(used, key=_polyline_length)
+            polylines.append(
+                {
+                    "layer": seed.layer or "0",
+                    "points": points,
+                    "member_count": len(used),
+                }
+            )
+    return polylines
+
+
+def _endpoint_distance(first, second):
+    first_ends = (first.points[0], first.points[-1])
+    second_ends = (second.points[0], second.points[-1])
+    return min(
+        _point_distance(start, end)
+        for start in first_ends
+        for end in second_ends
+    )
+
+
+def _point_distance(left, right):
+    return math.hypot(
+        float(left[0]) - float(right[0]),
+        float(left[1]) - float(right[1]),
+        float(left[2]) - float(right[2]),
+    )
+
+
+def _horizontal_point_distance(left, right):
+    return math.hypot(
+        float(left[0]) - float(right[0]),
+        float(left[1]) - float(right[1]),
+    )
+
+
+def _copy_points(feature):
+    return [
+        (float(point[0]), float(point[1]), float(point[2]))
+        for point in feature.points
+    ]
+
+
+def _polyline_length(feature):
+    points = feature.points
+    return sum(
+        _point_distance(points[index - 1], points[index])
+        for index in range(1, len(points))
+    )
+
+
+def _attach_open_string(chain, points, limit):
+    segment = list(points)
+    options = (
+        (_point_distance(chain[-1], segment[0]), "end", segment),
+        (_point_distance(chain[-1], segment[-1]), "end", list(reversed(segment))),
+        (_point_distance(chain[0], segment[-1]), "start", segment),
+        (_point_distance(chain[0], segment[0]), "start", list(reversed(segment))),
+    )
+    gap, side, ordered = min(options, key=lambda item: item[0])
+    if gap > limit:
+        return None
+    if side == "end":
+        if gap <= 1e-4:
+            return chain + ordered[1:]
+        return chain + ordered
+    if gap <= 1e-4:
+        return ordered[:-1] + chain
+    return ordered + chain
+
+
+def _stitch_members(members, limit=_AUTO_DISTANCE_M):
+    remaining = sorted(members, key=_polyline_length, reverse=True)
+    chains = []
+    while remaining:
+        seed = remaining.pop(0)
+        chain = _copy_points(seed)
+        used = [seed]
+        progressed = True
+        while progressed and remaining:
+            progressed = False
+            for index, member in enumerate(remaining):
+                attached = _attach_open_string(
+                    chain,
+                    _copy_points(member),
+                    limit,
+                )
+                if attached is None:
+                    continue
+                chain = attached
+                used.append(remaining.pop(index))
+                progressed = True
+                break
+        chains.append((used, chain))
+    return chains
 
 
 def _xy_near(first, second):

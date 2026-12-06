@@ -46,24 +46,64 @@ class FaultOrientationTests(unittest.TestCase):
             "collinear_points",
         )
 
-    def test_does_not_fit_plane_with_only_two_points(self):
-        fault = enrich_feature(self.make_fault([[0, 0, 0], [1, 1, 1]]))
+    def test_two_point_trace_keeps_plan_strike_without_a_dip(self):
+        fault = enrich_feature(self.make_fault([[0, 0, 1115.0], [0, 10, 1115.0]]))
+
+        self.assertEqual(fault.attributes["orientation_status"], "plan_strike_only")
+        self.assertAlmostEqual(fault.attributes["strike"], 0.0, places=6)
+        self.assertIsNone(fault.attributes["dip"])
+        self.assertIsNone(fault.attributes["dip_direction"])
+        self.assertNotIn(
+            "plan_trace_assumed_vertical",
+            fault.attributes["orientation_quality"],
+        )
+        self.assertTrue(fault.attributes["orientation_quality"]["plan_strike_only"])
+        self.assertFalse(fault.attributes["orientation_quality"]["surface_eligible"])
+
+    def test_flat_level_trace_is_plan_strike_only(self):
+        fault = enrich_feature(
+            self.make_fault([[0, 0, 1135.0], [10, 0, 1135.0], [20, 0, 1135.05]])
+        )
+
+        self.assertEqual(fault.attributes["orientation_status"], "plan_strike_only")
+        self.assertIsNone(fault.attributes["dip"])
+        self.assertTrue(fault.attributes["orientation_quality"]["plan_strike_only"])
+        self.assertFalse(fault.attributes["orientation_quality"]["surface_eligible"])
+        self.assertLess(fault.attributes["orientation_quality"]["z_span_m"], 0.5)
+
+    def test_touching_segments_are_stitched_before_the_plane_fit(self):
+        from backend.analysis.fault_orientation import (
+            orient_stitched_traces,
+            stitch_polylines,
+        )
+
+        segments = (
+            [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]],
+            [[10.02, 0.0, 0.0], [10.02, 0.0, 8.0]],
+        )
+        chains = stitch_polylines(segments)
+        self.assertEqual(len(chains), 1)
+        self.assertGreaterEqual(len(chains[0]), 3)
+
+        fitted, flat = orient_stitched_traces(
+            (
+                segments[0],
+                segments[1],
+                [[0.0, 30.0, 5.0], [12.0, 30.0, 5.0]],
+            )
+        )
+        self.assertEqual(fitted["orientation_status"], "computed_unvalidated")
+        self.assertIsNotNone(fitted["dip"])
+        self.assertEqual(flat["orientation_status"], "plan_strike_only")
+        self.assertIsNone(flat["dip"])
+
+    def test_vertical_two_point_segment_without_xy_span_stays_uncomputed(self):
+        fault = enrich_feature(self.make_fault([[0, 0, 0], [0, 0, 10]]))
 
         self.assertEqual(fault.attributes["orientation_status"], "not_computed")
         self.assertEqual(
             fault.attributes["orientation_reason"],
             "requires_at_least_three_points",
-        )
-
-    def test_rejects_flat_single_elevation_trace_with_insufficient_z_span(self):
-        fault = enrich_feature(
-            self.make_fault([[0, 0, 1135.0], [10, 0, 1135.0], [10, 10, 1135.05]])
-        )
-
-        self.assertEqual(fault.attributes["orientation_status"], "not_computed")
-        self.assertEqual(
-            fault.attributes["orientation_reason"],
-            "insufficient_elevation_range",
         )
 
     def test_flags_near_horizontal_plane_and_computes_contact_orientation(self):

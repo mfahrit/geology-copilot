@@ -7,6 +7,7 @@ from pathlib import Path
 from backend import config
 from backend.analysis.fault_correlation import priority_rank
 from backend.analysis.geological_relations import geometric_relation_rank
+from backend.modeling.level_card import apply_ore_reading
 from backend.models.contact import Contact
 
 
@@ -436,6 +437,9 @@ def save_contact_context(contact_id, context, database_path=None):
         "unit_b",
         "contact_type",
         "stratigraphic_order",
+        "ore_body",
+        "ore_wall",
+        "geologist_note",
         "interpretation_status",
     }
     if not isinstance(context, dict) or set(context) - allowed_fields:
@@ -453,7 +457,15 @@ def save_contact_context(contact_id, context, database_path=None):
         raise ValueError("Unsupported contact interpretation status.")
     if status == "reviewed" and not any(
         context.get(field)
-        for field in ("unit_a", "unit_b", "contact_type", "stratigraphic_order")
+        for field in (
+            "unit_a",
+            "unit_b",
+            "contact_type",
+            "stratigraphic_order",
+            "ore_body",
+            "ore_wall",
+            "geologist_note",
+        )
     ):
         raise ValueError("A reviewed contact requires an interpreted field.")
 
@@ -473,6 +485,7 @@ def save_contact_context(contact_id, context, database_path=None):
 
         updated_context = json.loads(row[0]) if row[0] else {}
         updated_context.update(context)
+        apply_ore_reading(updated_context)
         updated_context["interpretation_status"] = status
         connection.execute(
             "UPDATE features SET geological_context_json = ? WHERE id = ?",
