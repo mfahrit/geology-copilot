@@ -7,6 +7,7 @@ from scipy.spatial import cKDTree
 
 MESH3D_KEYS = ("x", "y", "z", "i", "j", "k")
 INTERSECTION_DISTANCE_M = 5.0
+DEFAULT_CLIP_RADIUS_M = 10.0
 _MAX_INTERSECTION_SAMPLES = 4000
 
 
@@ -50,8 +51,54 @@ def mesh3d_from_surface(vertices, triangles):
     }
 
 
-def serialize_model(model):
-    """Extract fault and contact isosurfaces as lightweight mesh records."""
+def clip_mesh_to_points(mesh, points, clip_radius=DEFAULT_CLIP_RADIUS_M):
+    """Drop triangles that leave the neighbourhood of the measured points.
+
+    A triangle stays only when every vertex is within ``clip_radius`` metres
+    of at least one anchor point. The radius is the gallery influence around
+    the trace that built the surface. An empty anchor set leaves the mesh
+    unchanged.
+    """
+    if isinstance(clip_radius, bool) or not isinstance(clip_radius, (int, float)):
+        raise ValueError("clip_radius must be a non-negative finite number.")
+    if not math.isfinite(clip_radius) or clip_radius < 0:
+        raise ValueError("clip_radius must be a non-negative finite number.")
+
+    vertices = np.column_stack(
+        (
+            np.asarray(mesh.get("x", []), dtype=float),
+            np.asarray(mesh.get("y", []), dtype=float),
+            np.asarray(mesh.get("z", []), dtype=float),
+        )
+    ) if mesh.get("x") else np.zeros((0, 3), dtype=float)
+    triangles = np.column_stack(
+        (
+            np.asarray(mesh.get("i", []), dtype=int),
+            np.asarray(mesh.get("j", []), dtype=int),
+            np.asarray(mesh.get("k", []), dtype=int),
+        )
+    ) if mesh.get("i") else np.zeros((0, 3), dtype=int)
+    anchors = _finite_anchors(points)
+    if len(vertices) == 0 or len(anchors) == 0 or len(triangles) == 0:
+        return mesh3d_from_surface(vertices, triangles)
+
+    distances, _ = cKDTree(anchors).query(vertices, k=1)
+    inside = np.asarray(distances, dtype=float) <= float(clip_radius)
+    kept = triangles[inside[triangles].all(axis=1)]
+    if len(kept) == 0:
+        return mesh3d_from_surface(np.zeros((0, 3), dtype=float), np.zeros((0, 3), dtype=int))
+    used = np.unique(kept)
+    index_map = np.full(len(vertices), -1, dtype=int)
+    index_map[used] = np.arange(len(used))
+    return mesh3d_from_surface(vertices[used], index_map[kept])
+
+
+def serialize_model(model, clip_radius=DEFAULT_CLIP_RADIUS_M):
+    """Extract fault and contact isosurfaces as lightweight mesh records.
+
+    Each surface is clipped to ``clip_radius`` metres around the structural
+    observations that belong to that feature.
+    """
     meshes = []
     for feature in getattr(model, "features", []):
         value = _iso_value(model, feature)
@@ -59,12 +106,17 @@ def serialize_model(model):
             surfaces = feature.surfaces(value)
         except Exception:
             continue
+        anchors = _observation_points(model, getattr(feature, "name", ""))
         for surface in surfaces or []:
             vertices = getattr(surface, "vertices", None)
             triangles = getattr(surface, "triangles", None)
             if vertices is None or triangles is None:
                 continue
-            mesh = mesh3d_from_surface(vertices, triangles)
+            mesh = clip_mesh_to_points(
+                mesh3d_from_surface(vertices, triangles),
+                anchors,
+                clip_radius=clip_radius,
+            )
             if not mesh["x"] or not mesh["i"]:
                 continue
             meshes.append(
@@ -76,6 +128,24 @@ def serialize_model(model):
                 }
             )
     return {"meshes": meshes}
+
+
+def _finite_anchors(points):
+    array = np.asarray(points, dtype=float)
+    if array.size == 0:
+        return np.zeros((0, 3), dtype=float)
+    if array.ndim != 2 or array.shape[1] != 3:
+        raise ValueError("Clip anchors must have shape (N, 3).")
+    return array[np.isfinite(array).all(axis=1)]
+
+
+def _observation_points(model, feature_name):
+    data = getattr(model, "data", None)
+    columns = getattr(data, "columns", [])
+    if data is None or not {"feature_name", "X", "Y", "Z"}.issubset(set(columns)):
+        return np.zeros((0, 3), dtype=float)
+    rows = data.loc[data["feature_name"] == feature_name, ["X", "Y", "Z"]]
+    return rows.to_numpy(dtype=float)
 
 
 def _iso_value(model, feature):

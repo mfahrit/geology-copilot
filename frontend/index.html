@@ -15,6 +15,10 @@
       <p class="subhead">Fay veya kontak DXF açın. Filtreli indirme, devamı olan izleri birleştirir.</p>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
+    <div id="connection-alert" class="connection-alert" hidden>
+      <p>Sunucu bağlantısı kurulamadı</p>
+      <button id="retry-connection" type="button">Tekrar Dene</button>
+    </div>
     <label class="view-mode">
       <input id="view-3d" type="checkbox">
       3B Görünüm: <span id="view-3d-label">Kapalı</span>
@@ -52,32 +56,50 @@
             <label><input id="show-main-faults" type="checkbox" checked> Ana Faylar (<span id="main-fault-count">38</span>)</label>
             <label><input id="show-single-traces" type="checkbox" checked> Tekil İzler (<span id="single-trace-count">17</span>)</label>
             <label><input id="show-contacts" type="checkbox" checked> Kontaklar (<span id="contact-count">5</span>)</label>
+            <label class="opacity-control">3B Fay Yüzeyleri
+              <input id="fault-opacity" type="range" min="0" max="100" value="35" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
+              <span id="fault-opacity-label">35%</span>
+            </label>
+            <label class="opacity-control">3B Kontak Yüzeyleri
+              <input id="contact-opacity" type="range" min="0" max="100" value="35" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
+              <span id="contact-opacity-label">35%</span>
+            </label>
+            <button id="isolate-structure" class="secondary-button" type="button" aria-pressed="false">Sadece Seçili Yapıyı Göster</button>
             <fieldset id="level-slicer" class="level-control">
               <legend>Filtre</legend>
-              <label>Hedef kot (Z)
+              <label>Hedef Kot (Z)
                 <input id="level-center" type="number" step="any" inputmode="decimal" placeholder="1115" title="Bakılacak katın kotu">
               </label>
-              <label>Tolerans (± m)
+              <label>Kot Toleransı (± m)
                 <input id="level-tolerance" type="number" min="0" step="any" value="6" title="Hedef kotun altına ve üstüne bakılacak mesafe">
               </label>
-              <label>Aynı kot (m)
-                <input id="limit-same" type="number" min="0" step="any" value="15" title="İki izin kot aralıkları arasındaki en büyük boşluk">
+              <label>Ölçek Profili
+                <select id="scale-profile" title="Galeri veya standart saha sınırları">
+                  <option value="acik_ocak_galeri">Galeri</option>
+                  <option value="standart_saha" selected>Standart Saha</option>
+                </select>
               </label>
-              <label>Yatay (m)
-                <input id="limit-nearest" type="number" min="0" step="any" value="40" title="Haritada en yakın noktalar arasındaki en büyük mesafe">
-              </label>
-              <label>Doğrultu (°)
-                <input id="limit-strike" type="number" min="0" max="180" step="any" value="25" title="Kabul edilen en büyük doğrultu farkı">
-              </label>
-              <label>Eğim (°)
-                <input id="limit-dip" type="number" min="0" max="90" step="any" value="25" title="Kabul edilen en büyük eğim farkı">
-              </label>
-              <label>Ara kot (m)
-                <input id="limit-band" type="number" min="0" step="any" value="40" title="Aynı kottan sonraki birinci basamağın üst sınırı">
-              </label>
-              <label>Uzak kot (m)
-                <input id="limit-far" type="number" min="0" step="any" value="80" title="İkinci kot basamağının üst sınırı">
-              </label>
+              <details id="advanced-limits" class="advanced-limits">
+                <summary>Gelişmiş Ayarlar</summary>
+                <label>Aynı kot (m)
+                  <input id="limit-same" type="number" min="0" step="any" value="15" title="İki izin kot aralıkları arasındaki en büyük boşluk">
+                </label>
+                <label>Yatay (m)
+                  <input id="limit-nearest" type="number" min="0" step="any" value="40" title="Haritada en yakın noktalar arasındaki en büyük mesafe">
+                </label>
+                <label>Doğrultu (°)
+                  <input id="limit-strike" type="number" min="0" max="180" step="any" value="25" title="Kabul edilen en büyük doğrultu farkı">
+                </label>
+                <label>Eğim (°)
+                  <input id="limit-dip" type="number" min="0" max="90" step="any" value="25" title="Kabul edilen en büyük eğim farkı">
+                </label>
+                <label>Ara kot (m)
+                  <input id="limit-band" type="number" min="0" step="any" value="40" title="Aynı kottan sonraki birinci basamağın üst sınırı">
+                </label>
+                <label>Uzak kot (m)
+                  <input id="limit-far" type="number" min="0" step="any" value="80" title="İkinci kot basamağının üst sınırı">
+                </label>
+              </details>
               <button id="level-clear" class="secondary-button" type="button">Tümü</button>
               <button id="correlate" class="secondary-button" type="button">Aday Korelasyonları Üret</button>
               <button id="export-filtered-dxf" class="secondary-button" type="button">Filtreli DXF indir</button>
@@ -85,7 +107,25 @@
             </fieldset>
           </div>
 
-          <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>
+          <div class="scene-frame">
+            <aside id="inspector" class="inspector" hidden>
+              <div class="inspector-heading">
+                <h2>Bilgi Kartı</h2>
+                <button id="inspector-close" type="button" aria-label="Bilgi kartını kapat">Kapat</button>
+              </div>
+              <dl>
+                <dt>Yapı tipi ve ID</dt>
+                <dd id="inspector-identity">—</dd>
+                <dt>Doğrultu / Eğim</dt>
+                <dd id="inspector-orientation">—</dd>
+                <dt>Geometri özeti</dt>
+                <dd id="inspector-geometry">—</dd>
+                <dt>Durum etiketi</dt>
+                <dd id="inspector-status">—</dd>
+              </dl>
+            </aside>
+            <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>
+          </div>
           <p class="canvas-note">Sarı çizgi, kutulardaki sınırlarla birleşecek devamdır. Gri çizgi kot basamağı adayıdır. Sayı değişince yeniden uygulanır.</p>
         </section>
       </div>

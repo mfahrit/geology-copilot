@@ -11,6 +11,24 @@
     selectedB: "#ff6d8a",
     projection: "#f7e7a1",
   };
+  const SCALE_DEFAULTS = {
+    acik_ocak_galeri: {
+      "limit-same": 6,
+      "limit-nearest": 15,
+      "limit-strike": 20,
+      "limit-dip": 20,
+      "limit-band": 20,
+      "limit-far": 40,
+    },
+    standart_saha: {
+      "limit-same": 15,
+      "limit-nearest": 40,
+      "limit-strike": 25,
+      "limit-dip": 25,
+      "limit-band": 40,
+      "limit-far": 80,
+    },
+  };
   const state = {
     data: null,
     report: null,
@@ -29,6 +47,11 @@
     limitPending: false,
     contactContinuations: [],
     view3d: false,
+    customLimits: false,
+    isolateId: null,
+    inspectId: null,
+    retryAction: null,
+    sceneClickBound: false,
   };
   const element = (id) => document.getElementById(id);
   const scene = element("scene");
@@ -37,10 +60,42 @@
     const status = element("status");
     status.textContent = message;
     status.classList.toggle("error", isError);
+    if (!isError) {
+      const alert = element("connection-alert");
+      if (alert) {
+        alert.hidden = true;
+      }
+    }
+  }
+
+  function connectionFailure() {
+    const error = new Error("Sunucu bağlantısı kurulamadı");
+    error.connection = true;
+    return error;
+  }
+
+  function noteConnectionFailure(error, retry) {
+    if (!error || !error.connection) {
+      return false;
+    }
+    state.retryAction = retry;
+    const alert = element("connection-alert");
+    if (alert) {
+      alert.hidden = false;
+    }
+    const status = element("status");
+    status.textContent = "Sunucu bağlantısı kurulamadı";
+    status.classList.remove("error");
+    return true;
   }
 
   async function requestJson(path, options) {
-    const response = await fetch(path, options);
+    let response;
+    try {
+      response = await fetch(path, options);
+    } catch (error) {
+      throw connectionFailure();
+    }
     let payload;
     try {
       payload = await response.json();
@@ -230,6 +285,9 @@
   }
 
   function featureVisible(feature) {
+    if (state.isolateId) {
+      return feature.id === state.isolateId;
+    }
     if (!categoryEnabled(featureCategory(feature))) {
       return false;
     }
@@ -325,6 +383,7 @@
       hovertemplate:
         `<b>${escapeHtml(featureLabel(feature))}</b> · ${escapeHtml(feature.layer)}` +
         "<br>E: %{x:.2f} m<br>N: %{y:.2f} m<br>RL: %{z:.2f} m<extra></extra>",
+      meta: { featureId: feature.id },
     };
   }
 
@@ -475,21 +534,37 @@
     if (!state.showModelMeshes || !state.modelMeshes) {
       return [];
     }
-    return (state.modelMeshes.meshes || []).map((mesh) => ({
-      type: "mesh3d",
-      x: mesh.x,
-      y: mesh.y,
-      z: mesh.z,
-      i: mesh.i,
-      j: mesh.j,
-      k: mesh.k,
-      name: `${mesh.kind === "fault" ? "Fay yüzeyi" : "Kontak yüzeyi"} ${mesh.feature_name}`,
-      legendgroup: "model-surface",
-      color: mesh.kind === "fault" ? COLORS.main : COLORS.contact,
-      opacity: 0.45,
-      flatshading: true,
-      hoverinfo: "name",
-    }));
+    return (state.modelMeshes.meshes || []).flatMap((mesh) => {
+      if (state.isolateId && mesh.feature_name !== state.isolateId) {
+        return [];
+      }
+      const opacity = mesh.kind === "fault" ? surfaceOpacity("fault-opacity") : surfaceOpacity("contact-opacity");
+      return [{
+        type: "mesh3d",
+        x: mesh.x,
+        y: mesh.y,
+        z: mesh.z,
+        i: mesh.i,
+        j: mesh.j,
+        k: mesh.k,
+        name: `${mesh.kind === "fault" ? "Fay yüzeyi" : "Kontak yüzeyi"} ${mesh.feature_name}`,
+        legendgroup: "model-surface",
+        color: mesh.kind === "fault" ? COLORS.main : COLORS.contact,
+        opacity,
+        flatshading: true,
+        hoverinfo: "name",
+        meta: { featureId: mesh.feature_name },
+      }];
+    });
+  }
+
+  function surfaceOpacity(id) {
+    const control = element(id);
+    const percent = control ? Number(control.value) : 35;
+    if (!Number.isFinite(percent)) {
+      return 0.35;
+    }
+    return Math.min(1, Math.max(0, percent / 100));
   }
 
   function sceneRoi() {
@@ -556,7 +631,9 @@
         `${summary.intersection_count} fay–kontak kesişimi.${grouped}`,
       );
     } catch (error) {
-      setStatus(`3B yüzeyler üretilemedi: ${error.message}`, true);
+      if (!noteConnectionFailure(error, buildModelSurfaces)) {
+        setStatus(`3B yüzeyler üretilemedi: ${error.message}`, true);
+      }
     } finally {
       state.buildingModel = false;
       if (button) {
@@ -718,7 +795,9 @@
       traces = planTraces(visible);
     }
     traces.push(...limitTraces());
-    traces.push(...selectionTraces(selected));
+    if (!state.isolateId) {
+      traces.push(...selectionTraces(selected));
+    }
     traces.push(...focusTraces(focusedFeature()));
 
     try {
@@ -747,6 +826,7 @@
       if (focused) {
         frameFeature(focused);
       }
+      bindSceneClick();
     } catch (error) {
       setStatus(`Sahne çizilemedi: ${error.message}`, true);
     }
@@ -1628,6 +1708,10 @@
       state.report = await requestJson("/api/report");
       renderReport();
     } catch (error) {
+      if (noteConnectionFailure(error, loadReport)) {
+        element("report-method").textContent = "Sunucu bağlantısı kurulamadı";
+        return;
+      }
       element("report-method").textContent = `Rapor yüklenemedi: ${error.message}`;
       setStatus(`Chief Geologist raporu alınamadı: ${error.message}`, true);
     }
@@ -1662,11 +1746,29 @@
     };
   }
 
+  function applyScaleDefaults(profile) {
+    const values = SCALE_DEFAULTS[profile];
+    if (!values) {
+      return;
+    }
+    Object.entries(values).forEach(([id, value]) => {
+      const input = element(id);
+      if (input) {
+        input.value = String(value);
+      }
+    });
+  }
+
   function filterPayload() {
-    const limits = readScaleLimits();
     const payload = {};
-    if (limits) {
-      payload.limits = limits;
+    if (state.customLimits) {
+      const limits = readScaleLimits();
+      if (limits) {
+        payload.limits = limits;
+      }
+    } else {
+      const profile = element("scale-profile");
+      payload.scale_profile = profile ? profile.value : "standart_saha";
     }
     const center = readMeters("level-center");
     if (center !== null) {
@@ -1799,7 +1901,7 @@
     if (!state.data) {
       return;
     }
-    if (!readScaleLimits()) {
+    if (state.customLimits && !readScaleLimits()) {
       return;
     }
     if (state.limitRunning) {
@@ -1839,7 +1941,9 @@
           `${contactCandidates} kontak adayı / ${joinedContacts} birleşir.`,
       );
     } catch (error) {
-      setStatus(`Sınırlar uygulanamadı: ${error.message}`, true);
+      if (!noteConnectionFailure(error, applyLimits)) {
+        setStatus(`Sınırlar uygulanamadı: ${error.message}`, true);
+      }
     } finally {
       state.limitRunning = false;
       button.disabled = false;
@@ -1863,11 +1967,16 @@
     button.disabled = true;
     setStatus("Filtreli DXF hazırlanıyor…");
     try {
-      const response = await fetch("/api/export/filtered-dxf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(filterPayload()),
-      });
+      let response;
+      try {
+        response = await fetch("/api/export/filtered-dxf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(filterPayload()),
+        });
+      } catch (error) {
+        throw connectionFailure();
+      }
       if (!response.ok) {
         let message = "DXF indirilemedi.";
         try {
@@ -1915,7 +2024,9 @@
       }
       setStatus(parts.join(" "));
     } catch (error) {
-      setStatus(`Filtreli DXF indirilemedi: ${error.message}`, true);
+      if (!noteConnectionFailure(error, exportFilteredDxf)) {
+        setStatus(`Filtreli DXF indirilemedi: ${error.message}`, true);
+      }
     } finally {
       button.disabled = false;
     }
@@ -1973,6 +2084,10 @@
       state.showModelMeshes = false;
       state.selectedKey = null;
       state.focusFeatureId = null;
+      state.inspectId = null;
+      state.isolateId = null;
+      hideInspector();
+      updateIsolateButton();
       state.contactContinuations = [];
       state.view3d = false;
       const toggle = element("view-3d");
@@ -1996,7 +2111,9 @@
       );
       scheduleLimitApply();
     } catch (error) {
-      setStatus(`DXF içe aktarılamadı: ${error.message}`, true);
+      if (!noteConnectionFailure(error, importDxf)) {
+        setStatus(`DXF içe aktarılamadı: ${error.message}`, true);
+      }
     } finally {
       button.disabled = false;
     }
@@ -2007,7 +2124,9 @@
       await applyProjectData(await requestJson("/api/data"));
       setStatus(projectStatusText());
     } catch (error) {
-      setStatus(`Veri yüklenemedi: ${error.message}`, true);
+      if (!noteConnectionFailure(error, loadData)) {
+        setStatus(`Veri yüklenemedi: ${error.message}`, true);
+      }
     }
   }
 
@@ -2033,6 +2152,117 @@
     }
   }
 
+  function hideInspector() {
+    const card = element("inspector");
+    if (card) {
+      card.hidden = true;
+    }
+  }
+
+  function orientationSentence(feature) {
+    const attributes = feature.attributes || {};
+    const points = feature.geometry?.points || [];
+    const dip = Number(attributes.dip);
+    const flatTrace = points.length < 3
+      || attributes.orientation_status === "plan_strike_only"
+      || !Number.isFinite(dip);
+    if (flatTrace) {
+      return "Hesaplanmadı - Sadece Doğrultu";
+    }
+    const strike = Number(attributes.strike);
+    const strikeText = Number.isFinite(strike) ? formatNumber(strike) : "—";
+    return `${strikeText}° / ${formatNumber(dip)}°`;
+  }
+
+  function structureIdentity(feature) {
+    const grouped = Number(feature.attributes?.grouped_trace_count) > 1;
+    if (grouped) {
+      return `Birleşmiş Grup #${feature.id}`;
+    }
+    if (feature.type === "Contact") {
+      return `Kontak #${feature.id}`;
+    }
+    return `Fay #${feature.id}`;
+  }
+
+  function structureStanding(feature) {
+    const attributes = feature.attributes || {};
+    const quality = attributes.orientation_quality || {};
+    if (attributes.orientation_status === "computed_unvalidated" && quality.surface_eligible !== false) {
+      return "Geçerli 3B Düzlem";
+    }
+    if (Number.isFinite(Number(attributes.dip)) && attributes.orientation_status !== "plan_strike_only") {
+      return "Geçerli 3B Düzlem";
+    }
+    return "Hesaplama Dışı";
+  }
+
+  function openInspector(featureId) {
+    const feature = featureById(featureId);
+    const card = element("inspector");
+    if (!feature || !card) {
+      return;
+    }
+    state.inspectId = feature.id;
+    if (state.isolateId) {
+      state.isolateId = feature.id;
+      updateIsolateButton();
+    }
+    const points = feature.geometry?.points || [];
+    const [minimum, maximum] = elevationRange(feature);
+    element("inspector-identity").textContent = structureIdentity(feature);
+    element("inspector-orientation").textContent = orientationSentence(feature);
+    element("inspector-geometry").textContent =
+      `${points.length} nokta · Z kot farkı ${formatNumber(maximum - minimum)} m`;
+    element("inspector-status").textContent = structureStanding(feature);
+    card.hidden = false;
+  }
+
+  function updateIsolateButton() {
+    const button = element("isolate-structure");
+    if (!button) {
+      return;
+    }
+    const active = Boolean(state.isolateId);
+    button.setAttribute("aria-pressed", String(active));
+    button.textContent = active ? "Tümünü Göster" : "Sadece Seçili Yapıyı Göster";
+  }
+
+  function toggleIsolate() {
+    if (!state.inspectId || !featureById(state.inspectId)) {
+      setStatus("Önce sahnede bir iz veya yüzey seçin.");
+      return;
+    }
+    state.isolateId = state.isolateId === state.inspectId ? null : state.inspectId;
+    updateIsolateButton();
+    renderScene();
+  }
+
+  function bindSceneClick() {
+    if (state.sceneClickBound || !scene || typeof scene.on !== "function") {
+      return;
+    }
+    scene.on("plotly_click", (event) => {
+      const point = event.points && event.points[0];
+      const featureId = point && point.data && point.data.meta && point.data.meta.featureId;
+      if (!featureId) {
+        return;
+      }
+      openInspector(featureId);
+    });
+    state.sceneClickBound = true;
+  }
+
+  function syncOpacityLabel(inputId, labelId) {
+    const input = element(inputId);
+    const label = element(labelId);
+    if (!input || !label) {
+      return;
+    }
+    label.textContent = `${input.value}%`;
+    input.setAttribute("aria-valuenow", input.value);
+  }
+
   function wireControls() {
     document.querySelectorAll(".tab-button").forEach((button) => {
       button.addEventListener("click", () => setActiveTab(button.dataset.tab));
@@ -2042,6 +2272,38 @@
       "show-single-traces",
       "show-contacts",
     ].forEach((id) => element(id).addEventListener("change", renderScene));
+    [
+      ["fault-opacity", "fault-opacity-label"],
+      ["contact-opacity", "contact-opacity-label"],
+    ].forEach(([inputId, labelId]) => {
+      element(inputId).addEventListener("input", () => {
+        syncOpacityLabel(inputId, labelId);
+        renderScene();
+      });
+    });
+    element("isolate-structure").addEventListener("click", toggleIsolate);
+    element("inspector-close").addEventListener("click", () => {
+      state.inspectId = null;
+      if (state.isolateId) {
+        state.isolateId = null;
+        updateIsolateButton();
+        renderScene();
+      }
+      hideInspector();
+    });
+    element("retry-connection").addEventListener("click", () => {
+      const retry = state.retryAction || loadData;
+      const alert = element("connection-alert");
+      if (alert) {
+        alert.hidden = true;
+      }
+      retry();
+    });
+    element("scale-profile").addEventListener("change", () => {
+      state.customLimits = false;
+      applyScaleDefaults(element("scale-profile").value);
+      scheduleLimitApply();
+    });
     const scheduleLevelRender = () => {
       refreshLevelWindow();
       renderScene();
@@ -2051,7 +2313,10 @@
       element(id).addEventListener("input", scheduleLevelRender);
     });
     ["limit-same", "limit-nearest", "limit-strike", "limit-dip", "limit-band", "limit-far"].forEach((id) => {
-      element(id).addEventListener("input", scheduleLevelRender);
+      element(id).addEventListener("input", () => {
+        state.customLimits = true;
+        scheduleLevelRender();
+      });
     });
     element("level-clear").addEventListener("click", () => {
       element("level-center").value = "";
