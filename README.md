@@ -11,20 +11,21 @@ DXF fay ve kontak izlerinden yapısal analiz ve 3B örtük yüzey üretir.
 | V0.7 LoopStructural örtük yüzey | Tamam |
 | Kat QA (`level_sets`) + Datamine export | Tamam |
 | V0.7.5 saha güvenilirliği köprüsü | Tamam |
-| V0.8 jeolojik model (birimli kontak, ilişki ayrımı, …) | Henüz başlanmadı |
+| V0.8 jeolojik iskelet (birim UI, ilişki türü, onaylı kesme→motor) | Tamam |
 
-## Saha sınırları (V0.7.5)
+## Saha sınırları (V0.7.5 + V0.8)
 
-- Kesme listesi (`fault_optimizer`) örtük yüzey motoruna bağlı değildir.
+- Kesme listesi (`fault_optimizer`) motora **otomatik** bağlanmaz; yalnız jeologun
+  `accept` ettiği `TRUNCATION` ilişkileri motora girer.
 - Fay–kontak “kesişim”, örneklenmiş mesh köşe noktalarının geometrik yakınlığıdır.
-- Aday ilişkiler jeolog onayı olmadan kesin sayılmaz.
+- Aday ilişkiler jeolog onayı olmadan kesin sayılmaz; birim çifti DXF’ten okunmaz (UI).
 - Parça birleştirme yalnızca **0.1 m** uç çakışması ile yapılır.
 
 Kaynak belgeler:
 
 - **`docs/SAHA_README.md`** — yeraltı okuma, MRS vs ham DXF, uç birleşme, dip kuralları (önce bunu oku)
-- `PROJECT_MEMORY.md` — anlık hedef (şimdi V0.8 kapısı)
-- `docs/archive/` — tamamlanmış V0.5–V0.7.5 roadmap / prompt kuyrukları
+- `PROJECT_MEMORY.md` — anlık durum
+- `docs/archive/` — tamamlanmış V0.5–V0.8 roadmap / prompt kuyrukları
 - `project_tree.txt`, `Project_map.txt`
 
 ## Hızlı yapı

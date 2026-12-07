@@ -14,8 +14,8 @@
       <h1>Geology Copilot</h1>
       <p class="subhead">DXF yükle → kotları birleştir → 3 çıktıyı indir.</p>
       <p class="limits-note">
-        Sınırlar: kesme listesi motora bağlı değildir · kesişim = köşe yakınlığı ·
-        aday ≠ onay · birleşme yalnız 0.1 m uç çakışması.
+        Sınırlar: otomatik kesme listesi motora bağlanmaz (yalnız onaylı TRUNCATION) ·
+        kesişim = köşe yakınlığı · aday ≠ onay · birim yalnız UI · birleşme 0.1 m uç.
       </p>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
@@ -158,6 +158,111 @@
 
           <details id="advanced-lab" class="advanced-lab">
             <summary>Gelişmiş laboratuvar (eski kontroller)</summary>
+
+            <section class="panel geology-skeleton" aria-label="V0.8 jeolojik iskelet">
+              <div class="panel-heading">
+                <div>
+                  <h2>Jeolojik iskelet</h2>
+                  <p>Birimler yalnız burada girilir (DXF’ten okunmaz). İlişki türü sistem önerir; jeolog düzeltip onaylar.</p>
+                </div>
+              </div>
+              <div class="geology-grid">
+                <aside class="contact-panel">
+                  <h3>Kontak bağlamı</h3>
+                  <p id="contact-location">Listeden bir kontak seçin.</p>
+                  <label>Kontak
+                    <select id="contact-select"></select>
+                  </label>
+                  <label>Birim A
+                    <input id="unit-a" type="text" autocomplete="off">
+                  </label>
+                  <label>Birim B
+                    <input id="unit-b" type="text" autocomplete="off">
+                  </label>
+                  <label>Sınır tipi
+                    <input id="contact-type" type="text" autocomplete="off" placeholder="conformable / faulted / …">
+                  </label>
+                  <label>Gençleşme tarafı
+                    <select id="younger-side">
+                      <option value="">—</option>
+                      <option value="a">Birim A genç</option>
+                      <option value="b">Birim B genç</option>
+                    </select>
+                  </label>
+                  <label>Stratigrafik sıra (skaler)
+                    <input id="stratigraphic-order" type="text" inputmode="decimal" placeholder="örn. 2">
+                  </label>
+                  <label>Cevher gövdesi
+                    <input id="ore-body" type="text" autocomplete="off">
+                  </label>
+                  <label>Tavan / taban
+                    <select id="ore-wall">
+                      <option value="">—</option>
+                      <option value="hw">Tavan (hw)</option>
+                      <option value="fw">Taban (fw)</option>
+                    </select>
+                  </label>
+                  <label>Jeolog notu
+                    <textarea id="geologist-note" rows="2"></textarea>
+                  </label>
+                  <button id="save-contact-context" class="secondary-button" type="button">Kontak bağlamını kaydet</button>
+                </aside>
+
+                <aside class="detail-panel">
+                  <h3>Aday ilişki incelemesi</h3>
+                  <label>Tür
+                    <select id="candidate-kind">
+                      <option value="fault_fault">Fay–fay</option>
+                      <option value="fault_contact">Fay–kontak</option>
+                    </select>
+                  </label>
+                  <label>İnceleme filtresi
+                    <select id="review-filter">
+                      <option value="all">Tümü</option>
+                      <option value="unreviewed">İncelenmedi</option>
+                      <option value="accept">Kabul</option>
+                      <option value="reject">Red</option>
+                      <option value="needs_more_data">Eksik veri</option>
+                    </select>
+                  </label>
+                  <label>Ara
+                    <input id="candidate-search" type="search" autocomplete="off">
+                  </label>
+                  <p><span id="candidate-count">0</span> gösteriliyor / <span id="candidate-total">0</span></p>
+                  <div class="candidate-table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>Aday</th><th>Öncelik</th><th>Durum</th></tr>
+                      </thead>
+                      <tbody id="candidate-rows"></tbody>
+                    </table>
+                  </div>
+                  <button id="load-more-candidates" class="secondary-button" type="button" hidden>Daha fazla göster</button>
+                  <button id="approve-priority-one" class="secondary-button" type="button">Filtrelenen 1. sıra adaylarını kabul et</button>
+                  <div id="candidate-detail" class="candidate-detail">Bir aday seçin.</div>
+                  <label>Önerilen / düzeltilen ilişki türü
+                    <select id="relation-kind">
+                      <option value="">Sistem önerisi</option>
+                      <option value="CONTINUATION">CONTINUATION (devam)</option>
+                      <option value="TRUNCATION">TRUNCATION (kesme)</option>
+                      <option value="TERMINATION">TERMINATION (sonlanma)</option>
+                    </select>
+                  </label>
+                  <label>İnceleyen
+                    <input id="reviewer" type="text" value="local" autocomplete="off">
+                  </label>
+                  <label>Not
+                    <textarea id="review-note" rows="2"></textarea>
+                  </label>
+                  <div class="heading-actions">
+                    <button type="button" class="secondary-button" data-decision="accept">Kabul</button>
+                    <button type="button" class="secondary-button" data-decision="reject">Red</button>
+                    <button type="button" class="secondary-button" data-decision="needs_more_data">Eksik veri</button>
+                  </div>
+                </aside>
+              </div>
+            </section>
+
             <fieldset id="level-slicer" class="level-control">
               <legend>Filtre</legend>
               <label>Hedef Kot (Z)

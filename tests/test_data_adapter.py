@@ -80,6 +80,31 @@ class FeatureAdapterTests(unittest.TestCase):
         self.assertEqual(frame.iloc[0]["val"], 2.0)
         self.assertEqual(len(frame), 2)
 
+    def test_contact_string_order_and_missing_order_is_zero(self):
+        numbered = Contact(
+            contact_id="K2",
+            layer="KONTAK",
+            source_file="adapter-test",
+            geometry={"type": "POLYLINE", "points": [[0.0, 0.0, 10.0], [5.0, 0.0, 10.0]]},
+            attributes={"dip": 30.0, "dip_direction": 0.0},
+            geological_context={
+                "unit_a": "A",
+                "unit_b": "B",
+                "younger_side": "a",
+                "stratigraphic_order": "3",
+            },
+        )
+        empty = Contact(
+            contact_id="K3",
+            layer="KONTAK",
+            source_file="adapter-test",
+            geometry={"type": "POLYLINE", "points": [[0.0, 0.0, 10.0], [5.0, 0.0, 10.0]]},
+            attributes={"dip": 30.0, "dip_direction": 0.0},
+            geological_context={"unit_a": "A", "unit_b": "B", "younger_side": "b"},
+        )
+        self.assertEqual(features_to_observations([numbered])[0]["val"], 3.0)
+        self.assertEqual(features_to_observations([empty])[0]["val"], 0.0)
+
     def test_explicit_normal_overrides_dip_angles(self):
         fault = Fault(
             fault_id="F2",

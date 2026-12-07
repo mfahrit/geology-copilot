@@ -1,5 +1,6 @@
-import json
 import hashlib
+import json
+import math
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -54,6 +55,7 @@ _SCHEMA = (
             CHECK (decision IN ('accept', 'reject', 'needs_more_data')),
         reviewer TEXT NOT NULL,
         note TEXT NOT NULL,
+        relation_kind TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
     """,
@@ -117,6 +119,11 @@ def initialize_database(database_path=None):
     with _connection(path) as connection:
         for statement in _SCHEMA:
             connection.execute(statement)
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(reviews)")
+        }
+        if "relation_kind" not in columns:
+            connection.execute("ALTER TABLE reviews ADD COLUMN relation_kind TEXT")
 
 
 def _feature_values(feature, geological_context=None):
@@ -289,18 +296,28 @@ def _latest_reviews(connection):
     reviews = {}
     rows = connection.execute(
         """
-        SELECT candidate_type, candidate_id, decision, reviewer, note, created_at
+        SELECT candidate_type, candidate_id, decision, reviewer, note,
+               relation_kind, created_at
         FROM reviews
         ORDER BY review_id DESC
         """
     )
-    for candidate_type, candidate_id, decision, reviewer, note, created_at in rows:
+    for (
+        candidate_type,
+        candidate_id,
+        decision,
+        reviewer,
+        note,
+        relation_kind,
+        created_at,
+    ) in rows:
         reviews.setdefault(
             (candidate_type, candidate_id),
             {
                 "decision": decision,
                 "reviewer": reviewer,
                 "note": note,
+                "relation_kind": relation_kind,
                 "created_at": created_at,
             },
         )
@@ -409,8 +426,11 @@ def save_review(
     decision,
     reviewer="local",
     note="",
+    relation_kind=None,
     database_path=None,
 ):
+    from backend.modeling.relation_kinds import normalize_relation_kind
+
     if not isinstance(candidate_type, str) or candidate_type not in (
         "fault_fault",
         "fault_contact",
@@ -428,6 +448,7 @@ def save_review(
         raise ValueError("Reviewer name is required.")
     if not isinstance(note, str):
         raise ValueError("Review note must be text.")
+    kind = normalize_relation_kind(relation_kind)
 
     path = _database_path(database_path)
     initialize_database(path)
@@ -443,14 +464,52 @@ def save_review(
         ).fetchone()
         if candidate is None:
             raise ValueError("Candidate does not exist.")
+        # Without an explicit kind, keep the candidate's system proposal if any.
+        if kind is None:
+            evidence = connection.execute(
+                f"SELECT evidence_json FROM {candidate_table} WHERE candidate_id = ?",
+                (candidate_id,),
+            ).fetchone()
+            if evidence and evidence[0]:
+                payload = json.loads(evidence[0])
+                kind = normalize_relation_kind(payload.get("relation_kind"))
         connection.execute(
             """
             INSERT INTO reviews
-                (candidate_type, candidate_id, decision, reviewer, note)
-            VALUES (?, ?, ?, ?, ?)
+                (candidate_type, candidate_id, decision, reviewer, note, relation_kind)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (candidate_type, candidate_id, decision, reviewer.strip(), note),
+            (candidate_type, candidate_id, decision, reviewer.strip(), note, kind),
         )
+
+
+def list_approved_truncations(database_path=None):
+    """Return accepted TRUNCATION reviews (motor input). Reject/unreviewed excluded."""
+    from backend.modeling.relation_kinds import TRUNCATION
+
+    path = _database_path(database_path)
+    initialize_database(path)
+    with _connection(path) as connection:
+        latest = _latest_reviews(connection)
+        approved = []
+        for (candidate_type, candidate_id), review in latest.items():
+            if review.get("decision") != "accept":
+                continue
+            if review.get("relation_kind") != TRUNCATION:
+                continue
+            approved.append(
+                {
+                    "candidate_type": candidate_type,
+                    "candidate_id": candidate_id,
+                    "relation_kind": TRUNCATION,
+                    "decision": "accept",
+                    "reviewer": review.get("reviewer"),
+                    "note": review.get("note"),
+                    "created_at": review.get("created_at"),
+                }
+            )
+        approved.sort(key=lambda item: item["candidate_id"])
+        return approved
 
 
 def save_contact_context(contact_id, context, database_path=None):
@@ -458,6 +517,7 @@ def save_contact_context(contact_id, context, database_path=None):
         "unit_a",
         "unit_b",
         "contact_type",
+        "younger_side",
         "stratigraphic_order",
         "ore_body",
         "ore_wall",
@@ -469,20 +529,35 @@ def save_contact_context(contact_id, context, database_path=None):
     if not isinstance(contact_id, str) or not contact_id:
         raise ValueError("Contact ID is required.")
 
+    normalized = dict(context)
+    order = normalized.get("stratigraphic_order")
+    if order is not None and not isinstance(order, bool) and isinstance(order, (int, float)):
+        if not math.isfinite(float(order)):
+            raise ValueError("stratigraphic_order must be a finite number or text.")
+        normalized["stratigraphic_order"] = str(order).rstrip("0").rstrip(".") if isinstance(order, float) else str(int(order)) if float(order).is_integer() else str(order)
+
+    younger = normalized.get("younger_side")
+    if younger is not None:
+        if not isinstance(younger, str) or younger.strip().lower() not in ("a", "b", "unit_a", "unit_b"):
+            raise ValueError("younger_side must be 'a', 'b', or null.")
+        side = younger.strip().lower()
+        normalized["younger_side"] = "a" if side in ("a", "unit_a") else "b"
+
     for field in allowed_fields - {"interpretation_status"}:
-        value = context.get(field)
+        value = normalized.get(field)
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise ValueError(f"{field} must be a non-empty string or null.")
 
-    status = context.get("interpretation_status", "reviewed")
+    status = normalized.get("interpretation_status", "reviewed")
     if status not in ("unclassified", "reviewed"):
         raise ValueError("Unsupported contact interpretation status.")
     if status == "reviewed" and not any(
-        context.get(field)
+        normalized.get(field)
         for field in (
             "unit_a",
             "unit_b",
             "contact_type",
+            "younger_side",
             "stratigraphic_order",
             "ore_body",
             "ore_wall",
@@ -490,6 +565,7 @@ def save_contact_context(contact_id, context, database_path=None):
         )
     ):
         raise ValueError("A reviewed contact requires an interpreted field.")
+    context = normalized
 
     path = _database_path(database_path)
     initialize_database(path)

@@ -193,14 +193,37 @@ def _unit_normal(components, feature):
 
 
 def _scalar_value(feature):
+    """Return LoopStructural scalar from attributes or geologist contact context.
+
+    Unit pairs come only from UI/contact-context (V0.8 1A). Missing order → 0.
+    No invented stratigraphy from DXF or geometry.
+    """
     attributes = getattr(feature, "attributes", None) or {}
     if "val" in attributes:
         return _finite_float(attributes["val"], "val")
     context = getattr(feature, "geological_context", None) or {}
-    order = context.get("stratigraphic_order")
-    if _is_finite_number(order):
-        return float(order)
+    order = _parse_stratigraphic_order(context.get("stratigraphic_order"))
+    if order is not None:
+        return order
     return 0.0
+
+
+def _parse_stratigraphic_order(value):
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        number = float(value)
+        return number if math.isfinite(number) else None
+    if isinstance(value, str):
+        text = value.strip().replace(",", ".")
+        if not text:
+            return None
+        try:
+            number = float(text)
+        except ValueError:
+            return None
+        return number if math.isfinite(number) else None
+    return None
 
 
 def _finite_float(value, name):

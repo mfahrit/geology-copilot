@@ -41,6 +41,12 @@ class FrontendPresentationTests(unittest.TestCase):
                 "build-model",
                 "holdout-zmin",
                 "holdout-zmax",
+                "contact-select",
+                "unit-a",
+                "unit-b",
+                "younger-side",
+                "relation-kind",
+                "candidate-kind",
                 "show-main-faults",
                 "show-single-traces",
                 "show-contacts",
@@ -77,8 +83,8 @@ class FrontendPresentationTests(unittest.TestCase):
         self.assertIn('value="acik_ocak_galeri"', html)
         self.assertIn("Seçilen kotları birleştir", html)
         self.assertIn("Model Faults CSV", html)
-        self.assertIn("kesme listesi motora bağlı değildir", html)
-        self.assertIn("0.1 m uç çakışması", html)
+        self.assertIn("onaylı TRUNCATION", html)
+        self.assertIn("birim yalnız UI", html)
         app_js = (config.FRONTEND_DIR / "js" / "app.js").read_text(encoding="utf-8")
         self.assertIn("function runSimpleMergeLevels", app_js)
         self.assertIn("function relationVisibility", app_js)

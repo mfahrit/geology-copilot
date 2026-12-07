@@ -111,14 +111,22 @@ Arşiv: `docs/archive/ROADMAP_V075.md`, `docs/archive/PROMPT_QUEUE_V075.md`.
 
 ---
 
+### V0.8 — Jeolojik iskelet (tamam)
+
+- Kontak birim / sınır / gençleşme yalnız UI (`contact-context`, 1A); DXF’ten birim yok
+- `val` skalerı `stratigraphic_order`’dan; yoksa 0
+- `relation_kind` önerisi (2B): CONTINUATION / TRUNCATION / TERMINATION
+- İncelemede kind düzeltilebilir; `accept` + TRUNCATION → motor `add_abutting_fault`
+- Optimizer listesi motora otomatik bağlanmaz; atım uydurma yok (0 m)
+
+Arşiv: `docs/archive/ROADMAP_V08.md`, `docs/archive/PROMPT_QUEUE_V08.md`.
+
+---
+
 ## ŞU ANKİ HEDEF
 
-**V0.8 jeolojik iskelet** (kapı açık; henüz başlanmadı):
-
-1. Kontağa birim çifti, sınır tipi ve gençleşme tarafı; skaler değer buradan gelsin.
-2. Atım ve kayma karakteri yoksa yer değiştirme uydurulmasın. *(varsayılan 0 m — yapıldı)*
-3. Devam, kesme ve sonlanma ayrı ilişki olsun. Yaş, iz uzunluğundan yazılmasın.
-4. Onaylı kesme listesinin motora bağlanması (otomatik değil; jeolog onayı sonrası).
+V0.8 tamam. Sonraki sürüm ihtiyaca göre açılır (litoloji hacmi / kinematik / yaş motoru
+bilinçli olarak V0.8 dışı bırakıldı).
 
 ---
 

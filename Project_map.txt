@@ -1,36 +1,27 @@
 PROJE: GEOLOGY COPILOT
-DURUM: V0.6 tamam | V0.7 örtük yüzey tamam | Kat QA + Datamine export tamam | V0.7.5 saha güvenilirliği tamam
-SONRAKİ: V0.8 jeolojik iskelet (birimli kontak / devam-kesme-sonlanma / onaylı kesme→motor)
-ARŞİV: docs/archive/ (ROADMAP_V05–V075, PROMPT_QUEUE_V07/V075)
+DURUM: V0.6–V0.8 tamam (yapısal + örtük yüzey + saha güvenilirliği + jeolojik iskelet)
+SONRAKİ: ihtiyaç odaklı (litoloji hacmi / kinematik / yaş motoru — bilinçli olarak dışarıda)
+ARŞİV: docs/archive/ (ROADMAP_V05–V08, PROMPT_QUEUE_V07/V075/V08)
 
 ÇALIŞAN MODÜLLER (BOZMA / DİKKATLİ):
 - backend/dxf/importer.py, parser.py -> POLYLINE + FAY_ETIKET + FAY_TEKIL (DOKUNMA)
 - backend/analysis/plane_analysis.py -> 3B SVD düzlem (DOKUNMA)
 - backend/analysis/fault_correlation.py, geological_relations.py -> devam / yakınlık adayları
-- backend/database/database.py -> SQLite; reviews, level_sets, project data
+- backend/database/database.py -> SQLite; reviews(+relation_kind), level_sets, contact context
 - backend/agents/ -> deterministik fault / contact / chief_geologist
-- backend/modeling/ -> LoopStructural yüzey + kat QA + Datamine export + hold-out
+- backend/modeling/ -> yüzey + QA + export + hold-out + relation_kinds + approved truncations
 - backend/server.py & frontend/ -> çevrimdışı Plotly QA (127.0.0.1:8080)
 - build_portable.ps1 -> taşınabilir paket betiği
 
 MODELING ÖZETİ:
-- data_adapter / fault_optimizer / implicit_engine / mesh_serializer / trace_grouping
-- dip_source -> FIELD|PCA|PLAN_STRIKE|NONE
-- level_association -> kot bantlı devam (FNG-PRO + basamak)
-- level_sets -> aynı-kat AUTO_MERGED temsilci + SQLite; cross_level uyarıları
-- level_card -> galeri kartı / cevher sınırı notu
-- filtered_dxf_export -> string + wireframe DXF zip + README.txt
-- model_faults_export -> Studio RM CSV (PREPARED vs CANDIDATE_RELATION)
-- holdout_z -> tutulan-kot QA (eşik 5 m; fail uyarı, mesh kalır)
+- data_adapter skaler: stratigraphic_order (UI) veya 0
+- relation_kinds -> CONTINUATION|TRUNCATION|TERMINATION (sistem önerisi)
+- approved_relations -> yalnız accept+TRUNCATION motora
+- implicit_engine.add_abutting_fault (onaylı kesme)
+- dip_source / level_sets / filtered_dxf / model_faults / holdout_z
 
 ANA API:
 GET  /api/data | /api/report | /api/level-card | /api/level-sets | /api/model/meshes
 POST /api/import/dxf | /api/correlate | /api/reviews | /api/contact-context
 POST /api/model/build | /api/level-set/save
 POST /api/export/filtered-dxf | /api/export/model-faults
-
-SIRADAKİ JEOLOJİK İŞ (V0.8 — henüz başlanmadı):
-1. Kontak birim çifti / sınır tipi / gençleşme -> skaler
-2. Atım yoksa yer değiştirme 0 (varsayılan yapıldı; uydurma yasak kalsın)
-3. Devam / kesme / sonlanma ayrı; yaş uzunluktan yazılmasın
-4. Onaylı kesmenin motora bağlanması (otomatik bağlama yok)

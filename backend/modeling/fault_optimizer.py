@@ -83,15 +83,24 @@ def optimize_faults(faults):
             second_profile = by_id[younger_candidate.id]
             older_id, younger_id = _overprinting_roles(first_profile, second_profile)
             fault_a, fault_b = sorted((older_candidate.id, younger_candidate.id))
+            from backend.modeling.relation_kinds import (
+                TRUNCATION,
+                annotate_relation_kind,
+            )
+
             overprinting.append(
-                {
-                    "fault_a": fault_a,
-                    "fault_b": fault_b,
-                    "older_fault": older_id,
-                    "younger_fault": younger_id,
-                    "priority_tier": approved["priority_tier"],
-                    "correlation_approved": True,
-                }
+                annotate_relation_kind(
+                    {
+                        "fault_a": fault_a,
+                        "fault_b": fault_b,
+                        "older_fault": older_id,
+                        "younger_fault": younger_id,
+                        "priority_tier": approved["priority_tier"],
+                        "correlation_approved": True,
+                        "relation_kind": TRUNCATION,
+                    },
+                    source="overprinting",
+                )
             )
 
     overprinting.sort(key=lambda item: (item["fault_a"], item["fault_b"]))

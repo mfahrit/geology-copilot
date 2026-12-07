@@ -149,8 +149,8 @@ dokunulmaz; oryantasyon eşiği dikkatli ele alınır).
 |--------|-----|
 | V0.6 | Yapısal okuma, aday ilişkiler |
 | V0.7 | Örtük yüzey + kat QA + Datamine ön-veri export |
-| **V0.7.5** | Saha güvenilirliği: dip dürüstlüğü, QA dili, export ayrımı, hold-out, skipped — **jeolojik ontoloji yok** |
-| V0.8 | Birimli kontak, devam/kesme/sonlanma ayrımı, onaylı kesmenin motora bağlanması |
+| V0.7.5 | Saha güvenilirliği: dip dürüstlüğü, QA dili, export ayrımı, hold-out, skipped |
+| **V0.8** | Birimli kontak (UI 1A), ilişki türü önerisi (2B), onaylı TRUNCATION → motor |
 
 V0.7.5 ürün cümlesi: *Yüzey ve Datamine köprüsü sahada yalan söylemesin.*
 
@@ -180,4 +180,4 @@ Ayrıntılı maddeler (arşiv): `docs/archive/ROADMAP_V075.md`.
 
 Yalnızca saha iş akışı, MRS/ham DXF ayrımı, birleşme toleransı, dip kaynağı
 sözlüğü veya “galeri ≠ dip eşiği” gibi **domain kuralları** değişince.
-Checklist arşivi: `docs/archive/`; anlık hedef: `PROJECT_MEMORY.md` (V0.8).
+Checklist arşivi: `docs/archive/`; anlık durum: `PROJECT_MEMORY.md`.

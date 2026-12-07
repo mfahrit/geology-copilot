@@ -99,6 +99,7 @@ class DatabaseTests(unittest.TestCase):
                 "accept",
                 reviewer="geologist",
                 note="Reviewed against mapping.",
+                relation_kind="TRUNCATION",
                 database_path=database_path,
             )
             save_contact_context(
@@ -114,10 +115,16 @@ class DatabaseTests(unittest.TestCase):
                 database_path,
             )
             reviewed_data = get_project_data(database_path)
+            from backend.database.database import list_approved_truncations
+
+            approved = list_approved_truncations(database_path)
+            self.assertEqual(len(approved), 1)
+            self.assertEqual(approved[0]["candidate_id"], candidate_id)
 
         review = reviewed_data["fault_candidates"][0]["latest_review"]
         self.assertEqual(review["decision"], "accept")
         self.assertEqual(review["reviewer"], "geologist")
+        self.assertEqual(review["relation_kind"], "TRUNCATION")
         persisted_contact = next(
             item for item in reviewed_data["features"]
             if item["type"] == "Contact"

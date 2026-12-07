@@ -29,6 +29,7 @@ from backend.analysis.enrichment import enrich_feature
 from backend.loaders.geology_loader import load_geology
 from backend.modeling.implicit_engine import ImplicitModelEngine, point_in_roi
 from backend.modeling.level_card import build_level_card
+from backend.modeling.approved_relations import approved_truncation_pairs
 from backend.modeling.data_adapter import (
     HOLDOUT_THRESHOLD_M,
     parse_holdout_z,
@@ -143,12 +144,18 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         raise ValueError(
             "Seçilen bölgede örtük yüzeye yetecek gruplanmış fay veya kontak yok."
         )
+    truncations = approved_truncation_pairs(project_data, database_path=None)
+    # Allow payload override only as an explicit list (tests); never optimizer dump.
+    payload_truncations = payload.get("approved_truncations")
+    if isinstance(payload_truncations, list):
+        truncations = payload_truncations
     model = engine.build(
         faults=faults,
         contacts=contacts,
         roi_bbox=roi,
         elevation=elevation,
         tolerance=tolerance,
+        approved_truncations=truncations,
     )
     serialized = serialize_model(model)
     intersections = summarize_fault_contact_intersections(serialized["meshes"])
@@ -210,6 +217,8 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         "intersection_count": sum(pair["intersects"] for pair in intersections),
         "intersections": intersections,
         "holdout_qa": holdout_qa,
+        "approved_truncation_count": len(engine.applied_truncations),
+        "approved_truncations": list(engine.applied_truncations),
     }
     cached = {
         "built": True,
@@ -948,6 +957,7 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                         decision=payload.get("decision"),
                         reviewer=payload.get("reviewer", "local"),
                         note=payload.get("note", ""),
+                        relation_kind=payload.get("relation_kind"),
                     )
                     saved += 1
                 self._send_json({"saved": True, "count": saved})

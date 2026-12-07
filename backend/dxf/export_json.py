@@ -313,6 +313,7 @@ def _feature_from_points(
             "unit_a": None,
             "unit_b": None,
             "contact_type": None,
+            "younger_side": None,
             "stratigraphic_order": None,
             "interpretation_status": "unclassified",
         }
@@ -400,6 +401,7 @@ def _export_features(source_path, output_path, feature_type, id_prefix, round_co
                 "unit_a": None,
                 "unit_b": None,
                 "contact_type": None,
+                "younger_side": None,
                 "stratigraphic_order": None,
                 "interpretation_status": "unclassified",
             }

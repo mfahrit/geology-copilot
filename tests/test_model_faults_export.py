@@ -121,6 +121,7 @@ class ModelFaultsExportTests(unittest.TestCase):
         for row in relation_rows:
             self.assertEqual(row["STATUS"], "CANDIDATE")
             self.assertEqual(row["EXPORT_ROLE"], "CANDIDATE_RELATION")
+            self.assertEqual(row["RELATION_KIND"], "TRUNCATION")
             self.assertIn("kesin", row["NOTE"])
 
     def test_z_window_empty_explains_existing_faults(self):

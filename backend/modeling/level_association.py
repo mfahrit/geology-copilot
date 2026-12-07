@@ -257,7 +257,9 @@ def _staged_pairs(
         if kind == "fault":
             _mark_auto_merged(candidates)
             _assign_chains(candidates)
-        return candidates
+        from backend.modeling.relation_kinds import annotate_relation_kinds
+
+        return annotate_relation_kinds(candidates)
 
     anchored = _ids(same_level)
     band_pairs = []
@@ -297,7 +299,9 @@ def _staged_pairs(
     if kind == "fault":
         _mark_auto_merged(candidates)
         _assign_chains(candidates)
-    return candidates
+    from backend.modeling.relation_kinds import annotate_relation_kinds
+
+    return annotate_relation_kinds(candidates)
 
 
 def _limit_end_neighbors(pairs):

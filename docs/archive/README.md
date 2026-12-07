@@ -8,7 +8,7 @@ Aktif iş için kökteki dosyalara bakın.
 | Dosya | Rol |
 |--------|-----|
 | `docs/SAHA_README.md` | Saha okuma / birleşme kuralları (önce bunu) |
-| `PROJECT_MEMORY.md` | Anlık hedef ve durum (şimdi V0.8 kapısı) |
+| `PROJECT_MEMORY.md` | Anlık durum |
 | `README.md`, `CLAUDE.md` | Proje girişi |
 
 ## Burada arşivlenenler
@@ -21,3 +21,5 @@ Aktif iş için kökteki dosyalara bakın.
 | `PROMPT_QUEUE_V07.md` | V0.7 görev kuyruğu 1–5 (+ uzantı) |
 | `ROADMAP_V075.md` | V0.7.5 saha güvenilirliği köprüsü |
 | `PROMPT_QUEUE_V075.md` | V0.7.5 görev kuyruğu B/C/D/F |
+| `ROADMAP_V08.md` | V0.8 jeolojik iskelet (1A + 2B) |
+| `PROMPT_QUEUE_V08.md` | V0.8 görev kuyruğu A–E |

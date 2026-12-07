@@ -5,20 +5,20 @@ DXF fay ve kontak izlerinden yapısal analiz ve 3B örtük yüzey üretmek.
 Yüzey bir litoloji, tenör veya kaynak modeli değildir.
 
 ## Mevcut Durum
-V0.6–V0.7.5 tamam: yapısal okuma, örtük yüzey, kat QA, Datamine ön-veri,
-dip dürüstlüğü, hold-out kapısı ve saha sınır dili bağlı.
+V0.6–V0.8 tamam: yapısal okuma, örtük yüzey, kat QA, Datamine ön-veri,
+dip dürüstlüğü, hold-out, kontak UI skalerı, ilişki türü önerisi ve
+onaylı TRUNCATION → motor bağlı.
 Saha okuma / birleşme kuralları: `docs/SAHA_README.md` (önce bunu oku).
-Anlık hedef: `PROJECT_MEMORY.md` (V0.8 kapısı). Tamamlanmış planlar: `docs/archive/`.
+Anlık durum: `PROJECT_MEMORY.md`. Tamamlanmış planlar: `docs/archive/`.
 
 - DXF, PCA (strike / dip / dip direction), saha etiketi karşılaştırması ve aday ilişkiler duruyor.
-- `backend/modeling/` LoopStructural yüzeyini kuruyor: seyreltme, etki elipsoidi, FDI/PLI, ROI, mesh, uç birleştirme (en fazla 60 fay / 30 kontak), kot bantlı devam adayı, hold-out.
+- `backend/modeling/` LoopStructural yüzeyini kuruyor: seyreltme, etki elipsoidi, FDI/PLI, ROI, mesh, uç birleştirme (en fazla 60 fay / 30 kontak), kot bantlı devam adayı, hold-out, onaylı abutting.
 - `POST /api/model/build` ve `GET /api/model/meshes` bağlı.
-- Kesme listesi (`fault_optimizer.py`) motora uygulanmıyor. Atım yoksa yer değiştirme 0 m. Kontak skalerı boşsa 0.
+- Kesme listesi motora otomatik uygulanmaz; yalnız `accept`+`TRUNCATION`. Atım yoksa 0 m. Kontak skalerı UI sırasından / yoksa 0.
 - Fay–kontak kesişimi, mesh köşe noktalarının yakınlığıdır.
 - Filtreli DXF ve Model Faults CSV export ön-veridir; yaş/atım uydurulmaz.
 
-Aktif hedef V0.8 jeolojik iskelettir (henüz başlanmadı):
-birimli kontak, devam/kesme/sonlanma ayrımı, onaylı kesmenin motora bağlanması.
+Litoloji hacmi / kinematik / yaş motoru bilinçli olarak sonraya bırakıldı.
 
 ## Proje Yapısı
 backend/

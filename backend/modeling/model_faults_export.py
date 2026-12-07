@@ -54,6 +54,7 @@ RELATION_COLUMNS = (
     "STOPS_ON",
     "STATUS",
     "EXPORT_ROLE",
+    "RELATION_KIND",
     "PRIORITY",
     "NOTE",
 )
@@ -77,7 +78,9 @@ Ayrım (önemli)
   GRP_SRC=AUTO_MERGED → aynı kat uç birleşmesi (0.1 m) temsilcisi.
   GRP_SRC=CANDIDATE → kotlar arası devam ADAYI; jeolog onayı olmadan kesin değil.
 * model_faults_relations.csv = incelenmemiş ADAY Starts/Stops
-  EXPORT_ROLE=CANDIDATE_RELATION her zaman. Yaş, atım veya kesin kesme yazılmaz.
+  EXPORT_ROLE=CANDIDATE_RELATION (onaysız) veya APPROVED_* (inceleme accept).
+  RELATION_KIND: CONTINUATION | TRUNCATION | TERMINATION (sistem önerisi /
+  jeolog düzeltmesi). Yaş, atım veya kesin kesme yazılmaz.
 
 1) model_faults_traces.csv
    - Text Importer veya Data Converter ile STRING olarak içe aktarın.
@@ -360,10 +363,12 @@ def _relation_rows(faults, fault_id_map):
                 "STOPS_ON": fault_id_map[older],
                 "STATUS": "CANDIDATE",
                 "EXPORT_ROLE": ROLE_CANDIDATE_RELATION,
+                "RELATION_KIND": str(item.get("relation_kind") or "TRUNCATION"),
                 "PRIORITY": str(item.get("priority_tier") or ""),
                 "NOTE": (
                     "CANDIDATE_RELATION: length-proxy Starts/Stops adayı; "
-                    "jeolog onayı olmadan kesin kesme/yaş/atım değildir"
+                    "RELATION_KIND sistem önerisidir; jeolog onayı olmadan "
+                    "kesin kesme/yaş/atım değildir"
                 ),
             }
         )

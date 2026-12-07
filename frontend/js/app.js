@@ -119,7 +119,7 @@
   }
 
   function candidateKind() {
-    return element("candidate-kind").value;
+    return element("candidate-kind")?.value || "fault_fault";
   }
 
   function candidatesForKind(kind = candidateKind()) {
@@ -756,6 +756,10 @@
       parts.push(
         `hold-out geçti (ort. ${Number(holdout.mean_m).toFixed(1)} m ≤ ${holdout.threshold_m ?? 5} m)`,
       );
+    }
+    const truncations = summary.approved_truncation_count ?? 0;
+    if (truncations > 0) {
+      parts.push(`onaylı kesme motora bağlandı ×${truncations}`);
     }
     return `${parts.join(" · ")}.`;
   }
@@ -1545,6 +1549,19 @@
     addMetric(metrics, "İnceleme durumu", reviewLabel(candidate.latest_review));
     addMetric(
       metrics,
+      "İlişki türü (öneri / kayıt)",
+      candidate.latest_review?.relation_kind
+        || candidate.relation_kind
+        || "Jeolog seçer",
+    );
+    const kindSelect = element("relation-kind");
+    if (kindSelect) {
+      kindSelect.value = candidate.latest_review?.relation_kind
+        || candidate.relation_kind
+        || "";
+    }
+    addMetric(
+      metrics,
       "Centroid mesafesi",
       Number.isFinite(geometry.centroid_distance_m)
         ? `${formatNumber(geometry.centroid_distance_m)} m`
@@ -1648,31 +1665,53 @@
         : "Listeden bir kontak seçin. Harita o izin bulunduğu yere gider.";
     }
     const context = contact?.geological_context || {};
-    element("unit-a").value = context.unit_a || "";
-    element("unit-b").value = context.unit_b || "";
-    element("contact-type").value = context.contact_type || "";
-    element("stratigraphic-order").value = context.stratigraphic_order || "";
-    element("ore-body").value = context.ore_body || "";
-    element("ore-wall").value = context.ore_wall || "";
-    element("geologist-note").value = context.geologist_note || "";
+    const setValue = (id, value) => {
+      const node = element(id);
+      if (node) {
+        node.value = value || "";
+      }
+    };
+    setValue("unit-a", context.unit_a || "");
+    setValue("unit-b", context.unit_b || "");
+    setValue("contact-type", context.contact_type || "");
+    setValue("younger-side", context.younger_side || "");
+    setValue("stratigraphic-order", context.stratigraphic_order || "");
+    setValue("ore-body", context.ore_body || "");
+    setValue("ore-wall", context.ore_wall || "");
+    setValue("geologist-note", context.geologist_note || "");
   }
 
-  function reviewPayload(candidateIds, decision) {
-    return {
+  function selectedRelationKind(candidate) {
+    const select = element("relation-kind");
+    const chosen = select?.value?.trim();
+    if (chosen) {
+      return chosen;
+    }
+    return candidate?.relation_kind || null;
+  }
+
+  function reviewPayload(candidateIds, decision, candidate = null) {
+    const payload = {
       candidate_type: candidateKind(),
       candidate_id: candidateIds[0],
       candidate_ids: candidateIds,
       decision,
-      reviewer: element("reviewer").value.trim() || "local",
-      note: element("review-note").value,
+      reviewer: element("reviewer")?.value.trim() || "local",
+      note: element("review-note")?.value || "",
     };
+    const kind = selectedRelationKind(candidate);
+    if (kind) {
+      payload.relation_kind = kind;
+    }
+    return payload;
   }
 
-  function applyLocalReview(candidateIds, decision) {
+  function applyLocalReview(candidateIds, decision, relationKind = null) {
     const review = {
       decision,
-      reviewer: element("reviewer").value.trim() || "local",
-      note: element("review-note").value,
+      reviewer: element("reviewer")?.value.trim() || "local",
+      note: element("review-note")?.value || "",
+      relation_kind: relationKind,
       created_at: new Date().toISOString(),
     };
     const wanted = new Set(candidateIds);
@@ -1697,18 +1736,22 @@
     });
     setStatus("İnceleme SQLite veritabanına kaydediliyor...");
     try {
+      const kind = selectedRelationKind(candidate);
       await requestJson("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reviewPayload(candidateIds, decision)),
+        body: JSON.stringify(reviewPayload(candidateIds, decision, candidate)),
       });
-      applyLocalReview(candidateIds, decision);
+      applyLocalReview(candidateIds, decision, kind);
+      if (kind) {
+        candidate.relation_kind = kind;
+      }
       renderCandidates();
       renderCandidateDetail(selectedCandidate());
       setStatus(
         candidate.member_ids
           ? `Fay zinciri kaydedildi (${candidateIds.length} bağlantı).`
-          : "Karar kaydedildi; durum rozeti güncellendi.",
+          : "Karar kaydedildi; durum rozeti güncellendi. Onaysız aday kesin ilişki değildir.",
       );
       await loadReport();
     } catch (error) {
@@ -1756,14 +1799,23 @@
     if (state.savingContact) {
       return;
     }
+    const readText = (id) => {
+      const node = element(id);
+      if (!node) {
+        return null;
+      }
+      const value = node.value.trim();
+      return value || null;
+    };
     const context = {
-      unit_a: element("unit-a").value.trim() || null,
-      unit_b: element("unit-b").value.trim() || null,
-      contact_type: element("contact-type").value.trim() || null,
-      stratigraphic_order: element("stratigraphic-order").value.trim() || null,
-      ore_body: element("ore-body").value.trim() || null,
-      ore_wall: element("ore-wall").value || null,
-      geologist_note: element("geologist-note").value.trim() || null,
+      unit_a: readText("unit-a"),
+      unit_b: readText("unit-b"),
+      contact_type: readText("contact-type"),
+      younger_side: readText("younger-side"),
+      stratigraphic_order: readText("stratigraphic-order"),
+      ore_body: readText("ore-body"),
+      ore_wall: readText("ore-wall"),
+      geologist_note: readText("geologist-note"),
     };
     state.savingContact = true;
     element("save-contact-context").disabled = true;
@@ -3032,6 +3084,51 @@
     });
     element("refresh-report").addEventListener("click", loadReport);
     element("import-dxf").addEventListener("click", importDxf);
+    const contactSelect = element("contact-select");
+    if (contactSelect) {
+      contactSelect.addEventListener("change", () => {
+        loadContactContext();
+        const contact = featureById(contactSelect.value);
+        if (contact) {
+          state.focusFeatureId = contact.id;
+          renderScene();
+        }
+      });
+    }
+    const saveContact = element("save-contact-context");
+    if (saveContact) {
+      saveContact.addEventListener("click", saveContactContext);
+    }
+    ["candidate-kind", "review-filter"].forEach((id) => {
+      const node = element(id);
+      if (node) {
+        node.addEventListener("change", () => {
+          state.candidateLimit = PAGE_SIZE;
+          renderCandidates();
+        });
+      }
+    });
+    const search = element("candidate-search");
+    if (search) {
+      search.addEventListener("input", () => {
+        state.candidateLimit = PAGE_SIZE;
+        renderCandidates();
+      });
+    }
+    const loadMore = element("load-more-candidates");
+    if (loadMore) {
+      loadMore.addEventListener("click", () => {
+        state.candidateLimit += PAGE_SIZE;
+        renderCandidates();
+      });
+    }
+    const approveOne = element("approve-priority-one");
+    if (approveOne) {
+      approveOne.addEventListener("click", approveFilteredPriorityOne);
+    }
+    document.querySelectorAll("[data-decision]").forEach((button) => {
+      button.addEventListener("click", () => saveReview(button.dataset.decision));
+    });
     element("reset-camera").addEventListener("click", async () => {
       await renderScene();
       if (!state.view3d) {

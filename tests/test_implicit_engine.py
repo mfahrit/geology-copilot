@@ -326,6 +326,32 @@ class ImplicitApiTests(unittest.TestCase):
     def test_build_result_holdout_qa_null_without_window(self):
         result = build_implicit_model_result(self.project(), {}, store=False)
         self.assertIsNone(result["holdout_qa"])
+        self.assertEqual(result["approved_truncation_count"], 0)
+
+    def test_approved_truncation_wires_abutting_fault(self):
+        second = make_fault(
+            "F2",
+            [[0.0, 8.0, 0.0], [20.0, 8.0, 0.0], [0.0, 8.0, 10.0], [20.0, 8.0, 10.0]],
+        )
+        engine = ImplicitModelEngine(interpolator="FDI", nelements=800)
+        engine.build(
+            faults=[make_fault("F1", FAULT_POINTS), second],
+            approved_truncations=[
+                {
+                    "candidate_id": "F1::F2",
+                    "older_fault": "F1",
+                    "younger_fault": "F2",
+                }
+            ],
+        )
+        self.assertEqual(engine.added_faults, ["F1", "F2"])
+        self.assertEqual(len(engine.applied_truncations), 1)
+        self.assertEqual(engine.applied_truncations[0]["older_fault"], "F1")
+
+    def test_optimizer_list_not_applied_without_approval_payload(self):
+        result = build_implicit_model_result(self.project(), {}, store=False)
+        self.assertEqual(result["approved_truncations"], [])
+        self.assertEqual(result["approved_truncation_count"], 0)
 
     def test_build_result_holdout_qa_summary_when_requested(self):
         data = self.project()

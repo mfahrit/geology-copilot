@@ -6,6 +6,7 @@ class Contact(Feature):
         "unit_a": None,
         "unit_b": None,
         "contact_type": None,
+        "younger_side": None,
         "stratigraphic_order": None,
         "ore_body": None,
         "ore_wall": None,

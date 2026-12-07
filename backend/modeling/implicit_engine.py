@@ -50,6 +50,7 @@ class ImplicitModelEngine:
         self.added_contacts = []
         self.holdout_features = []
         self.holdout_z = None
+        self.applied_truncations = []
 
     def build(
         self,
@@ -59,6 +60,7 @@ class ImplicitModelEngine:
         elevation=None,
         tolerance=None,
         holdout_z=None,
+        approved_truncations=None,
     ):
         """Create the model from traces inside the active elevation window.
 
@@ -110,7 +112,69 @@ class ImplicitModelEngine:
             self._add_fault(item)
         for item in prepared_contacts:
             self._add_contact(item)
+        self._apply_approved_truncations(approved_truncations)
         return self.model
+
+    def _apply_approved_truncations(self, approved_truncations):
+        """Wire only geologist-accepted TRUNCATION pairs into LoopStructural.
+
+        Optimizer lists alone never reach this path. Missing/unknown faults are
+        recorded in ``skipped`` rather than inventing relationships.
+        """
+        self.applied_truncations = []
+        if not approved_truncations:
+            return
+        if self.model is None:
+            return
+        by_name = {}
+        for feature in getattr(self.model, "features", []) or []:
+            name = getattr(feature, "name", None)
+            if name is not None:
+                by_name[str(name)] = feature
+        for item in approved_truncations:
+            if not isinstance(item, dict):
+                continue
+            older_id = item.get("older_fault") or item.get("older")
+            younger_id = item.get("younger_fault") or item.get("younger")
+            if not older_id or not younger_id:
+                self._skip(
+                    item.get("candidate_id"),
+                    "truncation",
+                    "missing_older_or_younger",
+                )
+                continue
+            older = by_name.get(str(older_id))
+            younger = by_name.get(str(younger_id))
+            if older is None or younger is None:
+                self._skip(
+                    item.get("candidate_id") or f"{older_id}::{younger_id}",
+                    "truncation",
+                    "fault_not_in_model",
+                )
+                continue
+            if not hasattr(older, "add_abutting_fault"):
+                self._skip(
+                    item.get("candidate_id") or f"{older_id}::{younger_id}",
+                    "truncation",
+                    "abutting_api_unavailable",
+                )
+                continue
+            try:
+                older.add_abutting_fault(younger)
+            except Exception as error:
+                self._skip(
+                    item.get("candidate_id") or f"{older_id}::{younger_id}",
+                    "truncation",
+                    f"abutting_failed: {error}",
+                )
+                continue
+            self.applied_truncations.append(
+                {
+                    "older_fault": str(older_id),
+                    "younger_fault": str(younger_id),
+                    "candidate_id": item.get("candidate_id"),
+                }
+            )
 
     def _prepare_feature(self, feature, roi_bbox, kind, window):
         feature_id = getattr(feature, "id", None)
