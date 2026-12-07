@@ -6,6 +6,7 @@ import pandas as pd
 from scipy.spatial.distance import euclidean
 
 from backend.analysis.spatial_metrics import plane_normal
+from backend.modeling.dip_source import STATUS_READY, resolve_dip_source
 
 DEFAULT_MIN_SPACING_M = 2.0
 LOOPSTRUCTURAL_COLUMNS = (
@@ -91,13 +92,20 @@ def _feature_points(feature):
 
 
 def _orientation_normal(feature):
+    resolved = resolve_dip_source(feature)
+    if resolved["status"] != STATUS_READY:
+        raise ValueError(
+            f"Feature {getattr(feature, 'id', None)} has no usable dip "
+            f"({resolved['dip_src']}/{resolved['status']})."
+        )
     attributes = getattr(feature, "attributes", None) or {}
-    components = _explicit_normal(attributes)
-    if components is not None:
-        return _unit_normal(components, feature)
+    if resolved["dip_src"] != "FIELD":
+        components = _explicit_normal(attributes)
+        if components is not None:
+            return _unit_normal(components, feature)
 
-    dip = attributes.get("dip")
-    dip_direction = attributes.get("dip_direction")
+    dip = resolved["dip"]
+    dip_direction = resolved["dip_direction"]
     if dip is None or dip_direction is None:
         raise ValueError(
             f"Feature {getattr(feature, 'id', None)} has no usable orientation."

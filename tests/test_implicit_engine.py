@@ -115,6 +115,22 @@ class ImplicitModelEngineTests(unittest.TestCase):
         engine.build(faults=[make_fault("F1", FAULT_POINTS)])
         self.assertEqual(engine.added_faults, ["F1"])
 
+    def test_attribute_displacement_is_used_when_present(self):
+        from backend.modeling import implicit_engine as engine_module
+
+        self.assertEqual(engine_module._DEFAULT_DISPLACEMENT, 0.0)
+        self.assertEqual(
+            engine_module._displacement(make_fault("F1", FAULT_POINTS), 0.0),
+            0.0,
+        )
+        self.assertEqual(
+            engine_module._displacement(
+                make_fault("F2", FAULT_POINTS, displacement=2.5),
+                0.0,
+            ),
+            2.5,
+        )
+
     def test_plan_strike_and_traces_outside_the_level_stay_out(self):
         flat = make_fault(
             "F_FLAT",
@@ -140,7 +156,7 @@ class ImplicitModelEngineTests(unittest.TestCase):
 
         self.assertEqual(engine.added_faults, ["F_LEVEL"])
         reasons = {item["feature_id"]: item["reason"] for item in engine.skipped}
-        self.assertEqual(reasons["F_FLAT"], "no_defined_plane")
+        self.assertTrue(str(reasons["F_FLAT"]).startswith("no_usable_dip:"))
         self.assertEqual(reasons["F_DEEP"], "outside_elevation_window")
 
 
@@ -200,6 +216,13 @@ class ImplicitApiTests(unittest.TestCase):
             self.assertGreater(result["mesh_count"], 0)
             self.assertEqual(len(meshes["meshes"]), result["mesh_count"])
             self.assertTrue(all(mesh["i"] and mesh["x"] for mesh in meshes["meshes"]))
+            self.assertIn("intake", result)
+            self.assertIn("skipped_count", result)
+            self.assertIn("skipped_by_reason", result)
+            self.assertEqual(
+                result["added_fault_count"],
+                len(result["added_faults"]),
+            )
 
             data = self.project()
             data["implicit_model"] = {

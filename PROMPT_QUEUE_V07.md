@@ -37,3 +37,16 @@
   2. `chief_geologist.py` raporuna 3B modelden gelen fay-kontak kesişim özetini ekle.
   3. `frontend/js/app.js` içinde "3B Yüzeyleri Üret / Göster" butonu ve Plotly `mesh3d` katmanını bağla.
 - **Doğrulama:** `pytest -k "not test_server"`
+
+---
+
+## Kuyruk sonrası (V0.7 mühendislik uzantısı) [TAMAMLANDI]
+
+Görev 1–5 dışında, saha QA ve Datamine ön-veri için eklendi (ayrıntı `ROADMAP_V07.md` Adım 6):
+
+- `level_association.py` / `level_sets.py` / `level_card.py`
+- `filtered_dxf_export.py` · `POST /api/export/filtered-dxf`
+- `model_faults_export.py` · `POST /api/export/model-faults`
+- Tembel korelasyon: `POST /api/correlate`, `GET/POST` level-set uçları
+
+Jeolojik model sırası (`PROJECT_MEMORY.md`) bu kuyruğun dışındadır ve henüz açılmamıştır.

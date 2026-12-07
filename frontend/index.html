@@ -11,8 +11,8 @@
   <header class="topbar">
     <div>
       <p class="eyebrow">Maden jeolojisi / yerel inceleme</p>
-      <h1>3B Jeolog QA</h1>
-      <p class="subhead">Fay veya kontak DXF açın. Filtreli indirme, devamı olan izleri birleştirir.</p>
+      <h1>Geology Copilot</h1>
+      <p class="subhead">DXF yükle → kotları birleştir → 3 çıktıyı indir.</p>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
     <div id="connection-alert" class="connection-alert" hidden>
@@ -26,36 +26,95 @@
   </header>
 
   <nav class="tabs" aria-label="Ana modüller">
-    <button class="tab-button active" type="button" data-tab="review-view" aria-selected="true">3B İnceleme</button>
+    <button class="tab-button active" type="button" data-tab="review-view" aria-selected="true">Üretim</button>
     <button class="tab-button" type="button" data-tab="report-view" aria-selected="false">Chief Geologist Raporu</button>
     <button class="tab-button" type="button" data-tab="raster-view" aria-selected="false">Raster</button>
   </nav>
 
   <main>
     <section id="review-view" class="tab-panel active" aria-label="3B Jeolog incelemesi">
-      <div class="workspace">
+      <div class="workspace simple-workspace">
+        <section class="panel simple-flow" aria-label="Basit iş akışı">
+          <ol class="simple-steps">
+            <li class="simple-step">
+              <h2>1. DXF</h2>
+              <p>Fay ve kontak string dosyalarını açın.</p>
+              <div class="heading-actions">
+                <label class="file-pick">Fay DXF
+                  <input id="import-fault-dxf" type="file" accept=".dxf,.DXF,application/dxf">
+                </label>
+                <label class="file-pick">Kontak DXF
+                  <input id="import-contact-dxf" type="file" accept=".dxf,.DXF,application/dxf">
+                </label>
+                <button id="import-dxf" class="primary-button" type="button">DXF aç</button>
+              </div>
+              <p id="scene-source" class="simple-source">Kaynak seçilmedi.</p>
+            </li>
+
+            <li class="simple-step">
+              <h2>2. Kotları birleştir</h2>
+              <p>Veriden okunan kotlar. İstediğinizi işaretleyip tek düğmeyle aynı-kat + komşu PRO çalışır.</p>
+              <div class="simple-level-toolbar">
+                <label>Kot toleransı (± m)
+                  <input id="level-tolerance" type="number" min="0" step="any" value="5" title="Hedef kotun altına ve üstüne bakılacak mesafe">
+                </label>
+                <label>Ölçek
+                  <select id="scale-profile" title="Galeri veya standart saha sınırları">
+                    <option value="acik_ocak_galeri" selected>Galeri</option>
+                    <option value="standart_saha">Standart Saha</option>
+                  </select>
+                </label>
+                <button id="simple-merge-levels" class="primary-button" type="button">Seçilen kotları birleştir</button>
+              </div>
+              <div id="simple-level-list" class="simple-level-list" aria-label="Kot seçimi"></div>
+              <p id="simple-merge-note" class="canvas-note">Birleştirme: her kot için temsilci set + komşu kotlarda PRO.</p>
+            </li>
+
+            <li class="simple-step">
+              <h2>3. Çıktılar</h2>
+              <p>İhtiyacınız olan üç paket.</p>
+              <div class="simple-outputs">
+                <button id="build-model" class="primary-button" type="button" title="Seçilen / orta kotta örtük 3B yüzey">3B yüzey / WF üret</button>
+                <button id="export-filtered-dxf" class="primary-button" type="button" title="Çok katlı birleşik string + wireframe DXF">Katlar arası string+WF DXF</button>
+                <button id="export-model-faults" class="primary-button" type="button" title="Studio RM Model Faults CSV zip">Model Faults CSV</button>
+              </div>
+            </li>
+          </ol>
+        </section>
+
         <section class="panel viewport-panel">
           <div class="panel-heading">
             <div>
-              <h2>3B jeolojik sahne</h2>
-              <p id="scene-source">Kaynak seçilmedi. Büyük saha için fay ve kontak DXF dosyalarını açın.</p>
+              <h2>3B sahne</h2>
+              <p>Sonuçları kontrol edin. Ayrıntılı laboratuvar aşağıda.</p>
             </div>
             <div class="heading-actions">
-              <label class="file-pick">Fay DXF
-                <input id="import-fault-dxf" type="file" accept=".dxf,.DXF,application/dxf">
-              </label>
-              <label class="file-pick">Kontak DXF
-                <input id="import-contact-dxf" type="file" accept=".dxf,.DXF,application/dxf">
-              </label>
-              <button id="import-dxf" class="secondary-button" type="button">DXF aç</button>
               <button id="reset-camera" class="secondary-button" type="button">Tüm geometriye dön</button>
             </div>
           </div>
 
           <div class="view-controls" aria-label="Sahne katmanları">
-            <label><input id="show-main-faults" type="checkbox" checked> Ana Faylar (<span id="main-fault-count">38</span>)</label>
-            <label><input id="show-single-traces" type="checkbox" checked> Tekil İzler (<span id="single-trace-count">17</span>)</label>
-            <label><input id="show-contacts" type="checkbox" checked> Kontaklar (<span id="contact-count">5</span>)</label>
+            <label><input id="show-main-faults" type="checkbox" checked> Ana Faylar (<span id="main-fault-count">0</span>)</label>
+            <label><input id="show-single-traces" type="checkbox" checked> Tekil İzler (<span id="single-trace-count">0</span>)</label>
+            <label><input id="show-contacts" type="checkbox" checked> Kontaklar (<span id="contact-count">0</span>)</label>
+            <label title="Katlar arası PRO sonrası sahne filtresi">
+              PRO ilişki
+              <select id="relation-visibility" title="İlişkili / ilişkisiz / tüm izler">
+                <option value="all" selected>Tümü</option>
+                <option value="linked">İlişkili</option>
+                <option value="unlinked">İlişkisiz</option>
+              </select>
+            </label>
+            <span class="relation-counts" aria-live="polite">
+              İlişkili <span id="multilevel-linked-count">0</span> · İlişkisiz <span id="multilevel-unlinked-count">0</span>
+            </span>
+            <label title="Yapıdaki toplam kaynak fay sayısı eşiği (tekil izleri gizler)">
+              Min. birleşen fay
+              <select id="multilevel-min-faults" title="Yapıdaki toplam kaynak fay eşiği; tekilleri gizlemek için 3 seçin">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+              </select>
+            </label>
             <label class="opacity-control">3B Fay Yüzeyleri
               <input id="fault-opacity" type="range" min="0" max="100" value="35" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
               <span id="fault-opacity-label">35%</span>
@@ -65,19 +124,35 @@
               <span id="contact-opacity-label">35%</span>
             </label>
             <button id="isolate-structure" class="secondary-button" type="button" aria-pressed="false">Sadece Seçili Yapıyı Göster</button>
+          </div>
+
+          <div class="scene-frame">
+            <aside id="inspector" class="inspector" hidden>
+              <div class="inspector-heading">
+                <h2>Bilgi Kartı</h2>
+                <button id="inspector-close" type="button" aria-label="Bilgi kartını kapat">Kapat</button>
+              </div>
+              <dl>
+                <dt>Yapı tipi ve ID</dt>
+                <dd id="inspector-identity">—</dd>
+                <dt>Doğrultu / Eğim</dt>
+                <dd id="inspector-orientation">—</dd>
+                <dt>Geometri özeti</dt>
+                <dd id="inspector-geometry">—</dd>
+                <dt>Durum etiketi</dt>
+                <dd id="inspector-status">—</dd>
+              </dl>
+            </aside>
+            <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>
+          </div>
+          <p class="canvas-note">Sarı çizgi devam adayıdır. Gri çizgi kot basamağı adayıdır.</p>
+
+          <details id="advanced-lab" class="advanced-lab">
+            <summary>Gelişmiş laboratuvar (eski kontroller)</summary>
             <fieldset id="level-slicer" class="level-control">
               <legend>Filtre</legend>
               <label>Hedef Kot (Z)
                 <input id="level-center" type="number" step="any" inputmode="decimal" placeholder="1115" title="Bakılacak katın kotu">
-              </label>
-              <label>Kot Toleransı (± m)
-                <input id="level-tolerance" type="number" min="0" step="any" value="6" title="Hedef kotun altına ve üstüne bakılacak mesafe">
-              </label>
-              <label>Ölçek Profili
-                <select id="scale-profile" title="Galeri veya standart saha sınırları">
-                  <option value="acik_ocak_galeri">Galeri</option>
-                  <option value="standart_saha" selected>Standart Saha</option>
-                </select>
               </label>
               <details id="advanced-limits" class="advanced-limits">
                 <summary>Gelişmiş Ayarlar</summary>
@@ -101,32 +176,16 @@
                 </label>
               </details>
               <button id="level-clear" class="secondary-button" type="button">Tümü</button>
-              <button id="correlate" class="secondary-button" type="button">Aday Korelasyonları Üret</button>
-              <button id="export-filtered-dxf" class="secondary-button" type="button">Wireframe string + birleşik DXF</button>
+              <button id="correlate" class="secondary-button" type="button">Aynı Kat Korelasyon</button>
+              <button id="save-level-set" class="secondary-button" type="button">Bu Kotu Temsilci Set Kaydet</button>
+              <button id="correlate-level-sets" class="secondary-button" type="button">Seçilen Setlerde Katlar Arası PRO</button>
               <span id="level-window">Tüm kotlar</span>
-            </fieldset>
-          </div>
-
-          <div class="scene-frame">
-            <aside id="inspector" class="inspector" hidden>
-              <div class="inspector-heading">
-                <h2>Bilgi Kartı</h2>
-                <button id="inspector-close" type="button" aria-label="Bilgi kartını kapat">Kapat</button>
+              <div id="level-set-panel" class="level-set-panel" aria-label="Kayıtlı kot temsilci setleri">
+                <p class="level-set-heading">Kayıtlı temsilci setler</p>
+                <div id="level-set-list"></div>
               </div>
-              <dl>
-                <dt>Yapı tipi ve ID</dt>
-                <dd id="inspector-identity">—</dd>
-                <dt>Doğrultu / Eğim</dt>
-                <dd id="inspector-orientation">—</dd>
-                <dt>Geometri özeti</dt>
-                <dd id="inspector-geometry">—</dd>
-                <dt>Durum etiketi</dt>
-                <dd id="inspector-status">—</dd>
-              </dl>
-            </aside>
-            <div id="scene" role="img" aria-label="Etkileşimli 3B fay ve kontak geometrileri"></div>
-          </div>
-          <p class="canvas-note">Sarı çizgi, kutulardaki sınırlarla birleşecek devamdır. Gri çizgi kot basamağı adayıdır. Sayı değişince yeniden uygulanır.</p>
+            </fieldset>
+          </details>
         </section>
       </div>
     </section>

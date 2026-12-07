@@ -1,4 +1,10 @@
-"""Join structural traces the way Datamine merge-string-segments does.
+"""Join structural traces the way Datamine merge-string-segments (MRS) does.
+
+Datamine MRS reconnects selected string segments with coincident endpoints
+(typical after CAD/DXF import). This module is the in-app counterpart
+(0.1 m tolerance for total-station endpoint drift). Samples ``*_gruplu.dxf``
+were produced by running MRS on raw fault/contact DXFs in Studio; archive
+level DXFs are still pre-MRS 2-point segments. See ``docs/SAHA_README.md``.
 
 Only fragments whose endpoints coincide become one string. Traces that are
 merely close, or that share a similar plane, stay separate. Implicit
@@ -10,10 +16,15 @@ import math
 
 from backend.analysis.fault_orientation import analyze_fault_orientation
 from backend.analysis.spatial_metrics import plane_normal
+from backend.modeling.dip_source import (
+    apply_dip_source_attributes,
+    has_usable_dip,
+    resolve_dip_source,
+)
 from backend.models.contact import Contact
 from backend.models.fault import Fault
 
-_COINCIDENT_ENDPOINT_M = 0.05
+_COINCIDENT_ENDPOINT_M = 0.1
 _MIN_GROUP_LENGTH_M = 20.0
 _MIN_GROUP_MEMBERS = 4
 
@@ -55,6 +66,7 @@ def merge_coincident_endpoints(features, feature_class):
     for indexes in _components(usable):
         members = [usable[index] for index in indexes]
         if len(members) == 1:
+            apply_dip_source_attributes(members[0])
             merged.append(members[0])
             continue
         feature = _group_feature(members, feature_class)
@@ -62,6 +74,7 @@ def merge_coincident_endpoints(features, feature_class):
             merged.extend(members)
             continue
         _reconcile_labels(feature, members)
+        apply_dip_source_attributes(feature)
         merged.append(feature)
     return merged
 
@@ -110,8 +123,9 @@ def select_model_traces(faults, contacts):
     """Return strings joined only at coincident endpoints.
 
     A single trace is unchanged. Two traces become one string when an end of
-    each lies within 5 cm and they belong to the same layer. Every resulting
-    trace with a defined plane is kept.
+    each lies within 0.1 m and they belong to the same layer. Every resulting
+    trace with a usable dip (FIELD/PCA) is kept. Rejected traces are listed in
+    the returned stats (intake filter; not LoopStructural ``skipped``).
     """
     selected_faults, fault_stats = _select_kind(list(faults or []), Fault)
     selected_contacts, contact_stats = _select_kind(list(contacts or []), Contact)
@@ -120,6 +134,13 @@ def select_model_traces(faults, contacts):
         "input_contacts": contact_stats["input_count"],
         "modeled_faults": len(selected_faults),
         "modeled_contacts": len(selected_contacts),
+        "rejected_faults": fault_stats["rejected"],
+        "rejected_contacts": contact_stats["rejected"],
+        "rejected_fault_count": len(fault_stats["rejected"]),
+        "rejected_contact_count": len(contact_stats["rejected"]),
+        "rejected_by_reason": _count_reasons(
+            fault_stats["rejected"] + contact_stats["rejected"]
+        ),
     }
     return selected_faults, selected_contacts, stats
 
@@ -127,16 +148,51 @@ def select_model_traces(faults, contacts):
 def _select_kind(features, feature_class):
     usable = [feature for feature in features if _points(feature)]
     if not usable:
-        return [], {"input_count": 0}
+        return [], {"input_count": 0, "rejected": []}
     components = _components(usable)
     grouped = []
+    rejected = []
     for indexes in components:
         members = [usable[index] for index in indexes]
         feature = _group_feature(members, feature_class)
-        if feature is not None and _keep_group(members, feature):
-            grouped.append(feature)
+        if feature is None:
+            for member in members:
+                rejected.append(_intake_rejection(member, "no_usable_dip"))
+            continue
+        if not _keep_group(members, feature):
+            if not has_usable_dip(feature):
+                rejected.append(_intake_rejection(feature, "no_usable_dip"))
+            else:
+                rejected.append(
+                    _intake_rejection(feature, "below_length_or_member_threshold")
+                )
+            continue
+        grouped.append(feature)
     grouped.sort(key=_length, reverse=True)
-    return grouped, {"input_count": len(usable)}
+    return grouped, {"input_count": len(usable), "rejected": rejected}
+
+
+def _intake_rejection(feature, reason_kind):
+    resolved = resolve_dip_source(feature)
+    if reason_kind == "no_usable_dip":
+        reason = f"no_usable_dip:{resolved['dip_src']}"
+    else:
+        reason = reason_kind
+    return {
+        "feature_id": str(getattr(feature, "id", "")),
+        "reason": reason,
+        "dip_src": resolved["dip_src"],
+        "dip_status": resolved["status"],
+        "stage": "intake",
+    }
+
+
+def _count_reasons(items):
+    counts = {}
+    for item in items:
+        reason = item.get("reason") or "unknown"
+        counts[reason] = counts.get(reason, 0) + 1
+    return counts
 
 
 def _components(features):
@@ -223,12 +279,15 @@ def _group_feature(members, feature_class):
         "spatial_reference": seed.spatial_reference,
     }
     if feature_class is Contact:
-        return Contact(
+        feature = Contact(
             contact_id=seed.id,
             geological_context=getattr(seed, "geological_context", None),
             **common,
         )
-    return Fault(fault_id=seed.id, **common)
+    else:
+        feature = Fault(fault_id=seed.id, **common)
+    apply_dip_source_attributes(feature)
+    return feature
 
 
 def _ordered_points(members):
@@ -276,13 +335,12 @@ def _keep_group(members, feature):
 
 
 def _modelable(feature):
-    attributes = feature.attributes or {}
-    if attributes.get("field_measurement_conflict"):
+    apply_dip_source_attributes(feature)
+    if not has_usable_dip(feature):
         return False
+    attributes = feature.attributes or {}
     if _has_field_plane(attributes):
         return True
-    if attributes.get("orientation_status") == "plan_strike_only":
-        return False
     if attributes.get("orientation_status") == "computed_unvalidated":
         return _is_number(attributes.get("dip")) and _is_number(attributes.get("dip_direction"))
     return all(_is_number(attributes.get(key)) for key in ("nx", "ny", "nz")) and _is_number(

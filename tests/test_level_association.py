@@ -32,7 +32,7 @@ def make_fault(fault_id, points, **attributes):
 
 
 class LevelAssociationTests(unittest.TestCase):
-    def test_same_level_links_along_strike_within_six_metres(self):
+    def test_same_level_links_along_strike_within_five_metres(self):
         first = make_fault("F1", [[0.0, 0.0, 0.0], [0.0, 20.0, 0.0], [0.0, 0.0, 5.0]])
         second = make_fault("F2", [[0.0, 22.0, 1.0], [0.0, 40.0, 1.0], [0.0, 22.0, 6.0]])
 
@@ -43,6 +43,80 @@ class LevelAssociationTests(unittest.TestCase):
         self.assertEqual(candidates[0]["continuation_evidence"]["level_stage"], "same_level")
         self.assertTrue(candidates[0]["automatic_relation"])
         self.assertEqual(candidates[0]["relation_status"], "AUTO_MERGED")
+
+    def test_gallery_profile_uses_five_metre_same_level_and_pro_band(self):
+        profile = limits_from_payload({"scale_profile": "acik_ocak_galeri"})
+        self.assertEqual(profile, "acik_ocak_galeri")
+
+        same_a = make_fault("S1", [[0.0, 0.0, 0.0], [0.0, 20.0, 0.0], [0.0, 0.0, 4.0]])
+        same_b = make_fault("S2", [[0.0, 22.0, 4.5], [0.0, 40.0, 4.5], [0.0, 22.0, 8.0]])
+        # S2 max Z=8 → probe min Z=14 → gap 6 m (outside ±5 m, inside PRO Relative ≤15 m)
+        probe = make_fault("S3", [[0.0, 42.0, 14.0], [0.0, 60.0, 14.0], [0.0, 42.0, 18.0]])
+
+        same_only = associate_faults([same_a, same_b], scale_profile=profile)
+        self.assertEqual(len(same_only), 1)
+        self.assertEqual(same_only[0]["continuation_evidence"]["level_stage"], "same_level")
+
+        with_probe = associate_faults([same_a, same_b, probe], scale_profile=profile)
+        stages = {
+            (item["fault_a"], item["fault_b"]): item["continuation_evidence"]["level_stage"]
+            for item in with_probe
+        }
+        self.assertEqual(stages[("S1", "S2")], "same_level")
+        self.assertEqual(stages[("S2", "S3")], "band_pro_15")
+        self.assertEqual(
+            next(
+                item["priority_tier"]
+                for item in with_probe
+                if {item["fault_a"], item["fault_b"]} == {"S2", "S3"}
+            ),
+            PRIORITY_2_CROSS_LEVEL,
+        )
+
+    def test_pro_projection_uses_fng_face_angle_for_cross_level(self):
+        """60° FNG face + 10 m PRO Relative → ~5.77 m down-dip setback."""
+        import math
+
+        from backend.modeling.level_association import SCALE_PROFILES
+
+        profile = SCALE_PROFILES["acik_ocak_galeri"]
+        delta_z = 10.0
+        setback = delta_z / math.tan(math.radians(60.0))
+        lower = make_fault(
+            "L1",
+            [[0.0, 0.0, 0.0], [0.0, 20.0, 0.0], [0.0, 10.0, 0.0]],
+            dip=60.0,
+            dip_direction=90.0,
+            strike=0.0,
+        )
+        # Partner ΔZ=10 m, shifted west (up-dip for DD=90°) — Datamine PRO up.
+        upper = make_fault(
+            "L2",
+            [
+                [-setback, 0.0, delta_z],
+                [-setback, 20.0, delta_z],
+                [-setback, 10.0, delta_z],
+            ],
+            dip=60.0,
+            dip_direction=90.0,
+            strike=0.0,
+        )
+        offset_wrong = make_fault(
+            "L3",
+            [[40.0, 0.0, delta_z], [40.0, 20.0, delta_z], [40.0, 10.0, delta_z]],
+            dip=60.0,
+            dip_direction=90.0,
+            strike=0.0,
+        )
+
+        matched = associate_faults([lower, upper], scale_profile=profile)
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(matched[0]["continuation_evidence"]["level_stage"], "band_pro_15")
+
+        self.assertEqual(
+            associate_faults([lower, offset_wrong], scale_profile=profile),
+            [],
+        )
 
     def test_each_end_keeps_only_the_nearest_continuation(self):
         segments = [

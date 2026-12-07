@@ -14,6 +14,7 @@ from backend.modeling.level_association import (
     _attitude,
     continuation_polylines,
 )
+from backend.modeling.level_sets import multilevel_merged_feature_ids
 from backend.models.contact import Contact
 from backend.models.fault import Fault
 
@@ -151,6 +152,104 @@ def build_filtered_dxf(
     }
 
 
+def build_multilevel_linked_dxf(
+    features,
+    candidates,
+    *,
+    min_source_faults=3,
+    meshes=None,
+):
+    """Export only cross-level PRO structures with enough merged source faults.
+
+    This is the QA product path: no TRACE dump of every singleton in a Z window.
+    """
+    kept_ids = multilevel_merged_feature_ids(
+        features,
+        candidates,
+        min_source_faults=min_source_faults,
+    )
+    selected = [
+        feature
+        for feature in features or []
+        if (
+            (feature.get("id") if isinstance(feature, dict) else feature.id)
+            in kept_ids
+        )
+        and len(_feature_points(feature)) >= 2
+    ]
+    if not selected:
+        raise ValueError(
+            "Çok katlı birleşik yapı yok. Önce temsilci setlerde PRO çalıştırın "
+            "veya 'Min. birleşen fay' eşiğini düşürün."
+        )
+
+    faults, contacts = _model_features(selected)
+    faults = [
+        enrich_feature(feature) if not _has_orientation(feature) else feature
+        for feature in faults
+    ]
+    contacts = [
+        enrich_feature(feature) if not _has_orientation(feature) else feature
+        for feature in contacts
+    ]
+
+    string_document = _new_document(_STRING_LAYERS)
+    string_space = string_document.modelspace()
+    feature_count = 0
+    joined_count = 0
+    for feature in faults:
+        points = list(feature.points)
+        sources = (feature.attributes or {}).get("source_feature_ids") or [feature.id]
+        member_count = len(sources) if isinstance(sources, list) else 1
+        layer = LAYER_JOINED_FAULT if member_count > 1 else LAYER_TRACE_FAULT
+        string_space.add_polyline3d(points, dxfattribs={"layer": layer})
+        feature_count += 1
+        if member_count > 1:
+            joined_count += member_count
+    for feature in contacts:
+        points = list(feature.points)
+        sources = (feature.attributes or {}).get("source_feature_ids") or [feature.id]
+        member_count = len(sources) if isinstance(sources, list) else 1
+        layer = LAYER_JOINED_CONTACT if member_count > 1 else LAYER_TRACE_CONTACT
+        string_space.add_polyline3d(points, dxfattribs={"layer": layer})
+        feature_count += 1
+        if member_count > 1:
+            joined_count += member_count
+
+    strike_dip_count = 0
+    for feature in faults + contacts:
+        if _write_strike_dip(string_space, feature):
+            strike_dip_count += 1
+
+    name_set = {
+        (feature.get("id") if isinstance(feature, dict) else feature.id)
+        for feature in selected
+    }
+    linked_triangles = list(_iter_named_triangles(meshes or [], name_set))
+    surface_edge_count = _write_surface_edge_strings(string_space, linked_triangles)
+
+    wireframe_document = _new_document(_WIREFRAME_LAYERS)
+    surface_count = _write_surfaces(
+        wireframe_document.modelspace(),
+        linked_triangles,
+    )
+
+    return {
+        "string_dxf": _document_bytes(string_document),
+        "wireframe_dxf": _document_bytes(wireframe_document),
+        "string_name": STRING_DXF_NAME,
+        "wireframe_name": WIREFRAME_DXF_NAME,
+        "counts": {
+            "feature_count": feature_count,
+            "joined_count": joined_count,
+            "surface_count": surface_count,
+            "surface_edge_count": surface_edge_count,
+            "strike_dip_count": strike_dip_count,
+            "structure_count": len(kept_ids),
+        },
+    }
+
+
 def pack_filtered_dxf_zip(export):
     """Pack string and wireframe DXF members into one zip archive."""
     buffer = io.BytesIO()
@@ -240,6 +339,44 @@ def _iter_window_triangles(meshes, *, elevation, tolerance):
                 continue
             triangle_z = (zs[i_index], zs[j_index], zs[k_index])
             if max(triangle_z) < z_min or min(triangle_z) > z_max:
+                continue
+            yield (
+                layer,
+                (float(xs[i_index]), float(ys[i_index]), float(zs[i_index])),
+                (float(xs[j_index]), float(ys[j_index]), float(zs[j_index])),
+                (float(xs[k_index]), float(ys[k_index]), float(zs[k_index])),
+            )
+
+
+def _iter_named_triangles(meshes, feature_ids):
+    """Yield mesh triangles whose feature_name is in the kept ID set."""
+    if not feature_ids:
+        return
+    for mesh in meshes:
+        name = mesh.get("feature_name") or mesh.get("name") or mesh.get("id")
+        if name not in feature_ids:
+            continue
+        kind = mesh.get("kind")
+        layer = (
+            LAYER_SURFACE_FAULT
+            if kind == "fault"
+            else LAYER_SURFACE_CONTACT
+            if kind == "contact"
+            else None
+        )
+        if layer is None:
+            continue
+        xs = mesh.get("x") or []
+        ys = mesh.get("y") or []
+        zs = mesh.get("z") or []
+        triangles = zip(mesh.get("i") or [], mesh.get("j") or [], mesh.get("k") or [])
+        vertex_count = min(len(xs), len(ys), len(zs))
+        for i_index, j_index, k_index in triangles:
+            if (
+                not 0 <= i_index < vertex_count
+                or not 0 <= j_index < vertex_count
+                or not 0 <= k_index < vertex_count
+            ):
                 continue
             yield (
                 layer,

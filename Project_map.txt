@@ -1,16 +1,34 @@
-PROJE: GEOLOGY COPILOT (V0.6)
-DURUM: V0.5 Tamamlandı | V0.6 Aşama 1-2 Tamamlandı | Aşama 3-4 Aktif
+PROJE: GEOLOGY COPILOT
+DURUM: V0.6 tamam | V0.7 örtük yüzey tamam | Kat QA + Datamine export tamam
+SONRAKİ: V0.7.5 saha güvenilirliği (ROADMAP_V075.md, taslak) → sonra V0.8 jeolojik iskelet
 
-ÇALIŞAN MODÜLLER (BOZMA):
-- backend/dxf/importer.py -> POLYLINE + FAY_ETIKET (Datamine Strike/Dip) + FAY_TEKIL ayrimi
-- backend/analysis/plane_analysis.py -> 3B SVD duzlem normali (0.577 deg medyan dogruluk)
-- backend/analysis/fault_correlation.py -> 38 ana fay, 703 aday, 49 yuksek oncelikli devam adayi
-- backend/database/database.py -> SQLite kalici kayit ve jeolog onay/ret API
-- backend/agents/ -> Deterministik fault_agent, contact_agent, chief_geologist
-- backend/server.py & frontend/ -> Cevrimdisi Plotly 3B QA arayuzu (127.0.0.1:8080)
-- dist_portable/ -> Kısıtlı şirket bilgisayarı için taşınabilir Python paketi
+ÇALIŞAN MODÜLLER (BOZMA / DİKKATLİ):
+- backend/dxf/importer.py, parser.py -> POLYLINE + FAY_ETIKET + FAY_TEKIL (DOKUNMA)
+- backend/analysis/plane_analysis.py -> 3B SVD düzlem (DOKUNMA)
+- backend/analysis/fault_correlation.py, geological_relations.py -> devam / yakınlık adayları
+- backend/database/database.py -> SQLite; reviews, level_sets, project data
+- backend/agents/ -> deterministik fault / contact / chief_geologist
+- backend/modeling/ -> LoopStructural yüzey + kat QA + Datamine export
+- backend/server.py & frontend/ -> çevrimdışı Plotly QA (127.0.0.1:8080)
+- build_portable.ps1 -> taşınabilir paket betiği
 
-SIRADAKİ V0.6 GÖREVLERİ:
-1. geological_relations.py & fault_correlation.py -> Önce aynı kotta devam eden, sonra alt-üst katta devam eden yapıları bağla; uzak yerleri jeoloğa bırak.
-2. frontend/js/app.js -> Arayüzde "Aynı Kat Devam (1. Sıra)" ve "Katlar Arası Devam (2. Sıra)" filtre rozetlerini göster.
-3. dist_portable/ -> V0.6 tamamlanınca taşınabilir paketi son kez güncelle.
+MODELING ÖZETİ:
+- data_adapter / fault_optimizer / implicit_engine / mesh_serializer / trace_grouping
+- level_association -> kot bantlı devam (FNG-PRO + basamak)
+- level_sets -> aynı-kat AUTO_MERGED temsilci + SQLite
+- level_card -> galeri kartı / cevher sınırı notu
+- filtered_dxf_export -> filtreli string + wireframe DXF zip
+- model_faults_export -> Studio RM Model Faults CSV zip (FAULTID / DIP / DIPDIRN)
+
+ANA API:
+GET  /api/data | /api/report | /api/level-card | /api/level-sets | /api/model/meshes
+POST /api/import/dxf | /api/correlate | /api/reviews | /api/contact-context
+POST /api/model/build | /api/level-set/save
+POST /api/export/filtered-dxf | /api/export/model-faults
+
+SIRADAKİ JEOLOJİK İŞ (henüz başlanmadı):
+1. Kontak birim çifti / sınır tipi / gençleşme -> skaler
+2. Atım yoksa yer değiştirme 0 (varsayılan yapıldı; uydurma yasak kalsın)
+3. Devam / kesme / sonlanma ayrı; yaş uzunluktan yazılmasın
+4. Yatay galeri izinde PCA eğimini bastır
+5. Tutulan kota karşı yüzey tahmini sınaması

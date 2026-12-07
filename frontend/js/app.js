@@ -13,11 +13,11 @@
   };
   const SCALE_DEFAULTS = {
     acik_ocak_galeri: {
-      "limit-same": 6,
+      "limit-same": 5,
       "limit-nearest": 15,
       "limit-strike": 20,
       "limit-dip": 20,
-      "limit-band": 20,
+      "limit-band": 15,
       "limit-far": 40,
     },
     standart_saha: {
@@ -52,6 +52,7 @@
     inspectId: null,
     retryAction: null,
     sceneClickBound: false,
+    linkedIdsCache: null,
   };
   const element = (id) => document.getElementById(id);
   const scene = element("scene");
@@ -265,7 +266,7 @@
     if (center === null) {
       return null;
     }
-    const below = Math.max(0, readMeters("level-tolerance") ?? 6);
+    const below = Math.max(0, readMeters("level-tolerance") ?? 5);
     return { zmin: center - below, zmax: center + below };
   }
 
@@ -284,10 +285,25 @@
       : "Tüm kotlar";
   }
 
-  function featureVisible(feature) {
-    if (state.isolateId) {
-      return feature.id === state.isolateId;
+  function multilevelMinFaults() {
+    const raw = Number(element("multilevel-min-faults")?.value || 2);
+    return Number.isFinite(raw) && raw >= 2 ? raw : 2;
+  }
+
+  function relationVisibility() {
+    const value = element("relation-visibility")?.value;
+    return value === "linked" || value === "unlinked" ? value : "all";
+  }
+
+  function setRelationVisibility(mode) {
+    const select = element("relation-visibility");
+    if (!select) {
+      return;
     }
+    select.value = mode === "linked" || mode === "unlinked" ? mode : "all";
+  }
+
+  function passesCategoryAndCorridor(feature) {
     if (!categoryEnabled(featureCategory(feature))) {
       return false;
     }
@@ -297,6 +313,111 @@
     }
     const [minimum, maximum] = elevationRange(feature);
     return maximum >= corridor.zmin && minimum <= corridor.zmax;
+  }
+
+  function representativeSourceCount(featureId) {
+    const feature = featureById(featureId);
+    if (!feature) {
+      return 1;
+    }
+    const sources = feature.attributes?.source_feature_ids;
+    if (Array.isArray(sources) && sources.length) {
+      return sources.length;
+    }
+    const grouped = Number(feature.attributes?.grouped_trace_count);
+    return Number.isFinite(grouped) && grouped >= 1 ? grouped : 1;
+  }
+
+  function multilevelLinkedFeatureIds() {
+    const minFaults = multilevelMinFaults();
+    const data = state.data;
+    const cached = state.linkedIdsCache;
+    if (cached && cached.data === data && cached.minFaults === minFaults) {
+      return cached.ids;
+    }
+
+    const parent = new Map();
+
+    const find = (id) => {
+      if (!parent.has(id)) {
+        parent.set(id, id);
+      }
+      let root = id;
+      while (parent.get(root) !== root) {
+        parent.set(root, parent.get(parent.get(root)));
+        root = parent.get(root);
+      }
+      return root;
+    };
+
+    const union = (left, right) => {
+      const a = find(left);
+      const b = find(right);
+      if (a !== b) {
+        parent.set(b, a);
+      }
+    };
+
+    for (const candidate of data?.fault_candidates || []) {
+      const stage = candidate.continuation_evidence?.level_stage;
+      if (!stage || stage === "same_level") {
+        continue;
+      }
+      const members = [
+        candidate.fault_a,
+        candidate.fault_b,
+        ...(candidate.chain_member_ids || []),
+      ].filter(Boolean);
+      for (let index = 1; index < members.length; index += 1) {
+        union(members[0], members[index]);
+      }
+    }
+
+    const groups = new Map();
+    for (const id of parent.keys()) {
+      const root = find(id);
+      if (!groups.has(root)) {
+        groups.set(root, new Set());
+      }
+      groups.get(root).add(id);
+    }
+
+    const linked = new Set();
+    for (const memberIds of groups.values()) {
+      let sourceTotal = 0;
+      for (const memberId of memberIds) {
+        sourceTotal += representativeSourceCount(memberId);
+      }
+      // Keep structures built from enough fault joins; drop lone singles.
+      if (sourceTotal < minFaults || memberIds.size < 2) {
+        continue;
+      }
+      for (const memberId of memberIds) {
+        linked.add(memberId);
+      }
+    }
+    state.linkedIdsCache = { data, minFaults, ids: linked };
+    return linked;
+  }
+
+  function featureVisible(feature, linkedIds = null) {
+    if (state.isolateId) {
+      return feature.id === state.isolateId;
+    }
+    const mode = relationVisibility();
+    const linked = mode === "linked" || mode === "unlinked"
+      ? (linkedIds || multilevelLinkedFeatureIds())
+      : null;
+    if (mode === "linked") {
+      return linked.has(feature.id);
+    }
+    if (!passesCategoryAndCorridor(feature)) {
+      return false;
+    }
+    if (mode === "unlinked") {
+      return !linked.has(feature.id);
+    }
+    return true;
   }
 
   function clipPolylineToZ(points, zmin, zmax) {
@@ -572,8 +693,9 @@
     if (!corridor) {
       return null;
     }
+    const linkedIds = multilevelLinkedFeatureIds();
     const points = features()
-      .filter(featureVisible)
+      .filter((feature) => featureVisible(feature, linkedIds))
       .flatMap((feature) => feature.geometry?.points || []);
     if (!points.length || corridor.zmin > corridor.zmax) {
       return null;
@@ -590,12 +712,45 @@
     ];
   }
 
+  function formatModelBuildStatus(summary) {
+    const intake = summary.intake || {};
+    const inputFaults = summary.input_fault_count ?? intake.input_fault_count ?? 0;
+    const modeledFaults = summary.modeled_fault_count ?? intake.modeled_fault_count ?? 0;
+    const addedFaults = summary.added_fault_count ?? (summary.added_faults || []).length;
+    const rejected = intake.rejected_fault_count ?? 0;
+    const skipped = summary.skipped_count ?? (summary.skipped || []).length;
+    const parts = [
+      `3B yüzeyler hazır: ${summary.mesh_count} mesh`,
+      `${summary.intersection_count} fay–kontak kesişimi`,
+      `giriş ${inputFaults} fay → model adayı ${modeledFaults} → motora ${addedFaults}`,
+    ];
+    if (inputFaults > modeledFaults) {
+      parts.push("uç birleşmesi uygulandı");
+    }
+    if (rejected > 0) {
+      const top = Object.entries(intake.rejected_by_reason || {})
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 2)
+        .map(([reason, count]) => `${reason}×${count}`)
+        .join(", ");
+      parts.push(`girişte elenen ${rejected}${top ? ` (${top})` : ""}`);
+    }
+    if (skipped > 0) {
+      const top = Object.entries(summary.skipped_by_reason || {})
+        .sort((left, right) => right[1] - left[1])
+        .slice(0, 2)
+        .map(([reason, count]) => `${reason}×${count}`)
+        .join(", ");
+      parts.push(`motorda atlanan ${skipped}${top ? ` (${top})` : ""}`);
+    }
+    return `${parts.join(" · ")}.`;
+  }
+
   async function buildModelSurfaces() {
     if (state.buildingModel) {
       return;
     }
-    if (!levelCorridor()) {
-      setStatus("3B yüzey için hedef kot girin. Yalnızca o kot aralığı modellenir.", true);
+    if (!ensureLevelForOutput()) {
       return;
     }
     state.view3d = true;
@@ -623,13 +778,7 @@
       state.modelMeshes = await requestJson("/api/model/meshes");
       state.showModelMeshes = true;
       await renderScene();
-      const grouped = summary.input_fault_count > summary.modeled_fault_count
-        ? ` Uçları çakışan izler birleştirildi. Yüzey: en uzun ${summary.modeled_fault_count} / ${summary.input_fault_count} fay.`
-        : "";
-      setStatus(
-        `3B yüzeyler hazır: ${summary.mesh_count} mesh · ` +
-        `${summary.intersection_count} fay–kontak kesişimi.${grouped}`,
-      );
+      setStatus(formatModelBuildStatus(summary));
     } catch (error) {
       if (!noteConnectionFailure(error, buildModelSurfaces)) {
         setStatus(`3B yüzeyler üretilemedi: ${error.message}`, true);
@@ -760,7 +909,8 @@
     if (!state.data || !window.Plotly) {
       return;
     }
-    const visible = features().filter(featureVisible);
+    const linkedIds = multilevelLinkedFeatureIds();
+    const visible = features().filter((feature) => featureVisible(feature, linkedIds));
     const selected = selectedCandidate();
     let traces;
     if (state.view3d) {
@@ -794,7 +944,7 @@
     } else {
       traces = planTraces(visible);
     }
-    traces.push(...limitTraces());
+    traces.push(...limitTraces(linkedIds));
     if (!state.isolateId) {
       traces.push(...selectionTraces(selected));
     }
@@ -1337,7 +1487,13 @@
       metrics,
       "Kot aşaması",
       {
-        same_level: "Aynı kat (±6 m)",
+        same_level: "Aynı kat (±5 m)",
+        band_pro_15: "PRO izdüşüm (≤15 m, FNG yüz açısı)",
+        band_pro_40: "PRO izdüşüm (≤40 m, FNG yüz açısı)",
+        band_pro_custom: "PRO izdüşüm (özel)",
+        band_15_40: "Geniş kot (15–40 m)",
+        band_40_80: "Geniş kot (40–80 m)",
+        band_5_15: "PRO izdüşüm (≤15 m)",
         band_6_20: "Ara kot (6–20 m)",
         band_20_40: "Geniş kot (20–40 m)",
       }[evidence.level_stage] || "—",
@@ -1415,6 +1571,21 @@
     element("main-fault-count").textContent = String(counts.main);
     element("single-trace-count").textContent = String(counts.single);
     element("contact-count").textContent = String(counts.contact);
+    const linkedIds = multilevelLinkedFeatureIds();
+    const multilevelCount = element("multilevel-linked-count");
+    if (multilevelCount) {
+      multilevelCount.textContent = String(linkedIds.size);
+    }
+    const unlinkedCount = element("multilevel-unlinked-count");
+    if (unlinkedCount) {
+      let count = 0;
+      for (const feature of features()) {
+        if (passesCategoryAndCorridor(feature) && !linkedIds.has(feature.id)) {
+          count += 1;
+        }
+      }
+      unlinkedCount.textContent = String(count);
+    }
   }
 
   function populateContactSelect() {
@@ -1773,9 +1944,44 @@
     const center = readMeters("level-center");
     if (center !== null) {
       payload.z = center;
-      payload.tolerance_m = Math.max(0, readMeters("level-tolerance") ?? 6);
+      payload.tolerance_m = Math.max(0, readMeters("level-tolerance") ?? 5);
     }
     return payload;
+  }
+
+  function selectedLevelSetIds() {
+    return Array.from(
+      document.querySelectorAll("#level-set-list input[type='checkbox']:checked"),
+    ).map((input) => input.value);
+  }
+
+  async function refreshLevelSets() {
+    const host = element("level-set-list");
+    if (!host) {
+      return;
+    }
+    try {
+      const result = await requestJson("/api/level-sets");
+      const sets = result.level_sets || [];
+      if (!sets.length) {
+        host.innerHTML = "<p class=\"level-set-empty\">Henüz kayıtlı set yok.</p>";
+        return;
+      }
+      host.innerHTML = sets
+        .map((item) => {
+          const label = `${item.kind} · Z ${formatNumber(item.z_center)} ±${formatNumber(item.tolerance_m)} · ${item.member_count} üye`;
+          return (
+            `<label class="level-set-item">` +
+            `<input type="checkbox" value="${item.set_id}"> ${label}` +
+            `</label>`
+          );
+        })
+        .join("");
+    } catch (error) {
+      if (!noteConnectionFailure(error, refreshLevelSets)) {
+        host.innerHTML = `<p class="level-set-empty">${error.message}</p>`;
+      }
+    }
   }
 
   function endpointLink(first, second) {
@@ -1815,7 +2021,8 @@
     bucket.z.push(segment[0][2], segment[1][2]);
   }
 
-  function limitTraces() {
+  function limitTraces(linkedIds = null) {
+    const linked = linkedIds || multilevelLinkedFeatureIds();
     const joined = { x: [], y: [], z: [] };
     const stepped = { x: [], y: [], z: [] };
     const pairs = [
@@ -1825,7 +2032,12 @@
     for (const candidate of pairs) {
       const first = featureById(candidate.fault_a);
       const second = featureById(candidate.fault_b);
-      if (!first || !second || !featureVisible(first) || !featureVisible(second)) {
+      if (
+        !first ||
+        !second ||
+        !featureVisible(first, linked) ||
+        !featureVisible(second, linked)
+      ) {
         continue;
       }
       const segment = endpointLink(first, second);
@@ -1875,7 +2087,8 @@
       `${state.data.features.filter((feature) => feature.layer === "FAY_HAT").length} ana fay · ` +
       `${state.data.features.filter((feature) => feature.attributes && feature.attributes.is_single_trace).length} tekil iz · ` +
       `${state.data.features.filter((feature) => feature.type === "Contact").length} kontak. ` +
-      "Filtreli DXF: filtreli-kot_st.dxf (string) + filtreli-kot_wftr.dxf (wireframe)."
+      "Filtreli DXF: filtreli-kot_st.dxf + filtreli-kot_wftr.dxf. " +
+      "Model Faults CSV: Studio RM mfa ön verisi."
     );
   }
 
@@ -1886,8 +2099,152 @@
     element("scene-source").textContent = sourceNames.length
       ? `Açık dosya: ${sourceNames.join(" · ")}`
       : "Açık dosya yok. Fay veya kontak DXF seçin.";
+    refreshSimpleLevelList();
     await renderScene();
     await loadReport();
+  }
+
+  function detectElevationLevels() {
+    const bucket = new Map();
+    for (const feature of features()) {
+      const points = feature.geometry?.points || [];
+      if (points.length < 2) {
+        continue;
+      }
+      const zs = points.map((point) => Number(point[2])).filter((value) => Number.isFinite(value));
+      if (!zs.length) {
+        continue;
+      }
+      const mid = (Math.min(...zs) + Math.max(...zs)) / 2;
+      const key = Math.round(mid / 5) * 5;
+      bucket.set(key, (bucket.get(key) || 0) + 1);
+    }
+    return [...bucket.entries()]
+      .sort((left, right) => left[0] - right[0])
+      .map(([z, count]) => ({ z, count }));
+  }
+
+  function refreshSimpleLevelList() {
+    const host = element("simple-level-list");
+    if (!host) {
+      return;
+    }
+    const levels = detectElevationLevels();
+    if (!levels.length) {
+      host.innerHTML = "<p class=\"level-set-empty\">Önce DXF açın; kotlar burada listelenir.</p>";
+      return;
+    }
+    const previous = new Set(
+      Array.from(host.querySelectorAll("input:checked")).map((input) => input.value),
+    );
+    const keepSelection = previous.size > 0;
+    host.innerHTML = levels
+      .map(({ z, count }) => {
+        const checked = !keepSelection || previous.has(String(z)) ? "checked" : "";
+        return (
+          `<label class="simple-level-item">` +
+          `<input type="checkbox" value="${z}" ${checked}>` +
+          ` Z ${z} m <span>(${count} iz)</span></label>`
+        );
+      })
+      .join("");
+  }
+
+  function selectedSimpleZs() {
+    return Array.from(document.querySelectorAll("#simple-level-list input:checked"))
+      .map((input) => Number(input.value))
+      .filter((value) => Number.isFinite(value))
+      .sort((left, right) => left - right);
+  }
+
+  function ensureLevelForOutput() {
+    if (levelCorridor()) {
+      return true;
+    }
+    const zs = selectedSimpleZs();
+    if (!zs.length) {
+      setStatus("Önce Adım 2'de en az bir kot seçin (veya Gelişmiş'de Hedef Kot girin).", true);
+      return false;
+    }
+    element("level-center").value = String(zs[Math.floor(zs.length / 2)]);
+    refreshLevelWindow();
+    return true;
+  }
+
+  async function runSimpleMergeLevels() {
+    const zs = selectedSimpleZs();
+    if (!zs.length) {
+      setStatus("Birleştirmek için en az bir kot seçin.", true);
+      return;
+    }
+    const button = element("simple-merge-levels");
+    if (!button) {
+      return;
+    }
+    button.disabled = true;
+    const tolerance = Math.max(0, readMeters("level-tolerance") ?? 5);
+    const profile = element("scale-profile")?.value || "acik_ocak_galeri";
+    const savedIds = [];
+    try {
+      for (let index = 0; index < zs.length; index += 1) {
+        const z = zs[index];
+        setStatus(`Kot ${z} m: temsilci setler kaydediliyor (${index + 1}/${zs.length})…`);
+        for (const kind of ["fault", "contact"]) {
+          try {
+            const result = await requestJson("/api/level-set/save", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                kind,
+                z,
+                tolerance_m: tolerance,
+                scale_profile: profile,
+              }),
+            });
+            if (result?.set_id) {
+              savedIds.push(result.set_id);
+            }
+          } catch (error) {
+            if (kind === "fault") {
+              throw error;
+            }
+          }
+        }
+      }
+      await refreshLevelSets();
+      const faultSetIds = [...new Set(savedIds.filter((id) => String(id).includes("fault")))];
+      document.querySelectorAll("#level-set-list input[type='checkbox']").forEach((input) => {
+        input.checked = faultSetIds.includes(input.value);
+      });
+      if (faultSetIds.length >= 2) {
+        setStatus(`Komşu kotlarda PRO: ${faultSetIds.length} fay seti…`);
+        const result = await requestJson("/api/correlate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "cross_level_reps",
+            level_set_ids: faultSetIds,
+            scale_profile: profile,
+          }),
+        });
+        state.contactContinuations = result.contact_continuations || [];
+      }
+      setRelationVisibility("linked");
+      element("level-center").value = String(zs[Math.floor(zs.length / 2)]);
+      refreshLevelWindow();
+      await applyProjectData(await requestJson("/api/data"));
+      const linked = multilevelLinkedFeatureIds().size;
+      setStatus(
+        `Birleştirme tamam: ${zs.length} kot, ${savedIds.length} set` +
+          (faultSetIds.length >= 2 ? `, PRO adayları hazır; sahnede ${linked} ilişkili.` : ".") ,
+      );
+    } catch (error) {
+      if (!noteConnectionFailure(error, runSimpleMergeLevels)) {
+        setStatus(`Kot birleştirme başarısız: ${error.message}`, true);
+      }
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function scheduleLimitApply() {
@@ -1913,10 +2270,12 @@
     button.disabled = true;
     setStatus("Sınırlar uygulanıyor…");
     try {
+      const payload = filterPayload();
+      payload.mode = "same_level_only";
       const result = await requestJson("/api/correlate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(filterPayload()),
+        body: JSON.stringify(payload),
       });
       state.contactContinuations = result.contact_continuations || [];
       await applyProjectData(await requestJson("/api/data"));
@@ -1935,7 +2294,7 @@
       const faultCandidates = result.fault_candidate_count ?? 0;
       const contactCandidates = (result.contact_continuations || []).length;
       setStatus(
-        `Sınırlar uygulandı. ${result.fault_count ?? 0} fay (${faultOriented} yönelimli), ` +
+        `Aynı kat. ${result.fault_count ?? 0} fay (${faultOriented} yönelimli), ` +
           `${result.contact_count ?? 0} kontak (${contactOriented} yönelimli); ` +
           `${faultCandidates} fay adayı / ${joinedFaults} birleşir, ` +
           `${contactCandidates} kontak adayı / ${joinedContacts} birleşir.`,
@@ -1956,6 +2315,92 @@
 
   async function correlateCandidates() {
     await applyLimits();
+  }
+
+  async function saveLevelSet() {
+    const payload = filterPayload();
+    if (payload.z === undefined) {
+      setStatus("Temsilci set için hedef kot girin.", true);
+      return;
+    }
+    const button = element("save-level-set");
+    button.disabled = true;
+    setStatus("Temsilci set kaydediliyor…");
+    try {
+      payload.kind = "fault";
+      const result = await requestJson("/api/level-set/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      await refreshLevelSets();
+      setStatus(
+        `Temsilci set kaydedildi: ${result.set_id} (${result.member_count} üye).`,
+      );
+    } catch (error) {
+      if (!noteConnectionFailure(error, saveLevelSet)) {
+        setStatus(`Temsilci set kaydedilemedi: ${error.message}`, true);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function correlateSelectedLevelSets() {
+    const levelSetIds = selectedLevelSetIds();
+    if (levelSetIds.length < 2) {
+      setStatus("Katlar arası PRO için en az iki temsilci set seçin.", true);
+      return;
+    }
+    const selectedMeta = Array.from(
+      document.querySelectorAll("#level-set-list input[type='checkbox']:checked"),
+    ).map((input) => {
+      const text = input.parentElement?.textContent || "";
+      const match = text.match(/(\d+)\s*üye/);
+      return {
+        id: input.value,
+        members: match ? Number(match[1]) : 0,
+      };
+    });
+    const totalMembers = selectedMeta.reduce((sum, item) => sum + item.members, 0);
+    const button = element("correlate-level-sets");
+    button.disabled = true;
+    setStatus(
+      `Seçilen setlerde katlar arası PRO çalışıyor… (${levelSetIds.length} set, ~${totalMembers} temsilci; yalnız farklı kotlar arası).`,
+    );
+    try {
+      const payload = filterPayload();
+      payload.mode = "cross_level_reps";
+      payload.level_set_ids = levelSetIds;
+      delete payload.z;
+      delete payload.tolerance_m;
+      const result = await requestJson("/api/correlate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      state.contactContinuations = result.contact_continuations || [];
+      setStatus(
+        `PRO bitti: ${result.fault_count ?? 0} temsilci, ` +
+          `${result.fault_candidate_count ?? 0} aday. Sahne güncelleniyor…`,
+      );
+      setRelationVisibility("linked");
+      element("level-center").value = "";
+      refreshLevelWindow();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await applyProjectData(await requestJson("/api/data"));
+      const linked = multilevelLinkedFeatureIds().size;
+      setStatus(
+        `Katlar arası PRO: ${result.fault_count ?? 0} temsilci fay, ` +
+          `${result.fault_candidate_count ?? 0} aday; sahnede ${linked} ilişkili.`,
+      );
+    } catch (error) {
+      if (!noteConnectionFailure(error, correlateSelectedLevelSets)) {
+        setStatus(`Katlar arası PRO başarısız: ${error.message}`, true);
+      }
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function chooseExportFile() {
@@ -1992,8 +2437,19 @@
   }
 
   async function exportFilteredDxf() {
-    if (!levelCorridor()) {
-      setStatus("Filtreli DXF için hedef kot girin.", true);
+    const useMultilevel = relationVisibility() === "linked";
+    if (!useMultilevel && !levelCorridor()) {
+      setStatus(
+        "Kot penceresi DXF için hedef kot girin, veya PRO ilişki filtresinde İlişkili seçin.",
+        true,
+      );
+      return;
+    }
+    if (useMultilevel && multilevelLinkedFeatureIds().size === 0) {
+      setStatus(
+        "İlişkili yapı yok. Önce setlerde PRO çalıştırın veya eşiği düşürün.",
+        true,
+      );
       return;
     }
     const target = await chooseExportFile();
@@ -2002,14 +2458,27 @@
     }
     const button = element("export-filtered-dxf");
     button.disabled = true;
-    setStatus("Filtreli DXF hazırlanıyor…");
+    setStatus(
+      useMultilevel
+        ? "İlişkili (çok katlı) DXF hazırlanıyor…"
+        : "Kot penceresi DXF hazırlanıyor…",
+    );
     try {
+      const payload = filterPayload();
+      if (useMultilevel) {
+        payload.export_mode = "multilevel_linked";
+        payload.min_source_faults = multilevelMinFaults();
+        delete payload.z;
+        delete payload.tolerance_m;
+      } else {
+        payload.export_mode = "level_window";
+      }
       let response;
       try {
         response = await fetch("/api/export/filtered-dxf", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(filterPayload()),
+          body: JSON.stringify(payload),
         });
       } catch (error) {
         throw connectionFailure();
@@ -2017,8 +2486,8 @@
       if (!response.ok) {
         let message = "DXF indirilemedi.";
         try {
-          const payload = await response.json();
-          message = payload.error || message;
+          const body = await response.json();
+          message = body.error || message;
         } catch (readError) {
           message = await response.text();
         }
@@ -2039,28 +2508,113 @@
         link.remove();
         URL.revokeObjectURL(url);
       }
+      const features = Number(response.headers.get("X-Feature-Count") || "0");
       const joined = Number(response.headers.get("X-Joined-Count") || "0");
       const surfaces = Number(response.headers.get("X-Surface-Count") || "0");
       const strikeDip = Number(response.headers.get("X-StrikeDip-Count") || "0");
       const surfaceEdges = Number(response.headers.get("X-Surface-Edge-Count") || "0");
-      const parts = [
-        `${target.name} kaydedildi. İçinde birleşik izler ve wireframe kenarları (filtreli-kot_st.dxf) ile kapalı üçgenler (filtreli-kot_wftr.dxf) var.`,
-      ];
-      if (joined > 0) {
-        parts.push(`${joined} devam izi string katmanında birleştirildi.`);
-      }
-      parts.push(`${strikeDip} strike/dip işareti.`);
+      const parts = useMultilevel
+        ? [
+            `${target.name} kaydedildi (ilişkili QA seti).`,
+            `${features} yapı stringi; ${joined} kaynak fay birleşimi.`,
+            `${strikeDip} strike/dip.`,
+          ]
+        : [
+            `${target.name} kaydedildi (kot penceresi).`,
+            joined > 0 ? `${joined} devam izi birleştirildi.` : null,
+            `${strikeDip} strike/dip.`,
+          ].filter(Boolean);
       if (surfaces > 0) {
         parts.push(
-          `${surfaces} yüzey üçgeni wireframe'de; ${surfaceEdges} kenar string dosyasında.`,
+          `${surfaces} yüzey üçgeni; ${surfaceEdges} kenar string.`,
         );
-      } else {
-        parts.push("Yüzey yok: önce örtük model kurun.");
       }
       setStatus(parts.join(" "));
     } catch (error) {
       if (!noteConnectionFailure(error, exportFilteredDxf)) {
         setStatus(`Filtreli DXF indirilemedi: ${error.message}`, true);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function exportModelFaults() {
+    const target = await chooseExportFile();
+    if (!target) {
+      return;
+    }
+    const button = element("export-model-faults");
+    button.disabled = true;
+    const useMultilevel = relationVisibility() === "linked";
+    const corridor = levelCorridor();
+    setStatus(
+      useMultilevel
+        ? "Model Faults CSV (ilişkili PRO sonrası; kot filtresi kapalı) hazırlanıyor…"
+        : corridor
+          ? "Model Faults CSV (kot penceresi) hazırlanıyor…"
+          : "Model Faults CSV (tüm faylar) hazırlanıyor…",
+    );
+    try {
+      const payload = filterPayload();
+      // After cross-level PRO the useful traces are representatives across
+      // several elevations; a leftover Hedef Kot window often empties export.
+      if (useMultilevel) {
+        delete payload.z;
+        delete payload.tolerance_m;
+      }
+      let response;
+      try {
+        response = await fetch("/api/export/model-faults", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch (error) {
+        throw connectionFailure();
+      }
+      if (!response.ok) {
+        let message = "Model Faults paketi indirilemedi.";
+        try {
+          const body = await response.json();
+          message = body.error || message;
+        } catch (readError) {
+          message = await response.text();
+        }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      if (target.handle) {
+        const writable = await target.handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = target.name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+      const traces = Number(response.headers.get("X-Trace-Count") || "0");
+      const faultIds = Number(response.headers.get("X-FaultId-Count") || "0");
+      const readyDip = Number(response.headers.get("X-ReadyDip-Count") || "0");
+      const needsDip = Number(response.headers.get("X-NeedsDip-Count") || "0");
+      const relations = Number(response.headers.get("X-Relation-Count") || "0");
+      const scope = corridor ? "kot penceresi" : "tüm faylar";
+      setStatus(
+        `${target.name} kaydedildi (${scope}). ` +
+          `${traces} iz → ${faultIds} FAULTID; ` +
+          `${readyDip} dip hazır` +
+          (needsDip ? `, ${needsDip} NEEDS_DIP` : "") +
+          (relations ? `; ${relations} aday Starts/Stops` : "") +
+          ".",
+      );
+    } catch (error) {
+      if (!noteConnectionFailure(error, exportModelFaults)) {
+        setStatus(`Model Faults CSV indirilemedi: ${error.message}`, true);
       }
     } finally {
       button.disabled = false;
@@ -2194,19 +2748,55 @@
     }
   }
 
+  function resolveDipSource(feature) {
+    const attributes = feature.attributes || {};
+    if (attributes.dip_src && attributes.dip_status) {
+      return { dipSrc: attributes.dip_src, status: attributes.dip_status };
+    }
+    if (attributes.field_measurement_conflict) {
+      return { dipSrc: "NONE", status: "NEEDS_DIP" };
+    }
+    if (Number.isFinite(Number(attributes.datamine_strike))
+      && Number.isFinite(Number(attributes.datamine_dip))) {
+      return { dipSrc: "FIELD", status: "READY" };
+    }
+    if (attributes.orientation_status === "plan_strike_only") {
+      return { dipSrc: "PLAN_STRIKE", status: "NEEDS_DIP" };
+    }
+    if (attributes.orientation_status === "computed_unvalidated"
+      && Number.isFinite(Number(attributes.dip))
+      && Number.isFinite(Number(attributes.dip_direction))) {
+      return { dipSrc: "PCA", status: "READY" };
+    }
+    if (Number.isFinite(Number(attributes.dip))
+      && Number.isFinite(Number(attributes.dip_direction))) {
+      return { dipSrc: "PCA", status: "READY" };
+    }
+    if (Number.isFinite(Number(attributes.strike))) {
+      return { dipSrc: "PLAN_STRIKE", status: "NEEDS_DIP" };
+    }
+    return { dipSrc: "NONE", status: "NEEDS_DIP" };
+  }
+
   function orientationSentence(feature) {
     const attributes = feature.attributes || {};
-    const points = feature.geometry?.points || [];
-    const dip = Number(attributes.dip);
-    const flatTrace = points.length < 3
-      || attributes.orientation_status === "plan_strike_only"
-      || !Number.isFinite(dip);
-    if (flatTrace) {
-      return "Hesaplanmadı - Sadece Doğrultu";
-    }
-    const strike = Number(attributes.strike);
+    const resolved = resolveDipSource(feature);
+    const strike = Number(
+      Number.isFinite(Number(attributes.datamine_strike))
+        ? attributes.datamine_strike
+        : attributes.strike,
+    );
+    const dip = Number(
+      resolved.dipSrc === "FIELD" ? attributes.datamine_dip : attributes.dip,
+    );
     const strikeText = Number.isFinite(strike) ? formatNumber(strike) : "—";
-    return `${strikeText}° / ${formatNumber(dip)}°`;
+    if (resolved.status !== "READY") {
+      if (resolved.dipSrc === "PLAN_STRIKE") {
+        return `${strikeText}° / — (PLAN_STRIKE · NEEDS_DIP)`;
+      }
+      return `— ( ${resolved.dipSrc} · NEEDS_DIP )`;
+    }
+    return `${strikeText}° / ${formatNumber(dip)}° (${resolved.dipSrc})`;
   }
 
   function structureIdentity(feature) {
@@ -2221,15 +2811,14 @@
   }
 
   function structureStanding(feature) {
-    const attributes = feature.attributes || {};
-    const quality = attributes.orientation_quality || {};
-    if (attributes.orientation_status === "computed_unvalidated" && quality.surface_eligible !== false) {
-      return "Geçerli 3B Düzlem";
+    const resolved = resolveDipSource(feature);
+    if (resolved.status === "READY") {
+      return `Geçerli 3B Düzlem · ${resolved.dipSrc}`;
     }
-    if (Number.isFinite(Number(attributes.dip)) && attributes.orientation_status !== "plan_strike_only") {
-      return "Geçerli 3B Düzlem";
+    if (resolved.dipSrc === "PLAN_STRIKE") {
+      return "Yalnız gidiş · NEEDS_DIP";
     }
-    return "Hesaplama Dışı";
+    return `Hesaplama Dışı · ${resolved.dipSrc}`;
   }
 
   function openInspector(featureId) {
@@ -2306,7 +2895,12 @@
       "show-main-faults",
       "show-single-traces",
       "show-contacts",
-    ].forEach((id) => element(id).addEventListener("change", renderScene));
+      "relation-visibility",
+      "multilevel-min-faults",
+    ].forEach((id) => element(id).addEventListener("change", () => {
+      updateFeatureCounts();
+      renderScene();
+    }));
     [
       ["fault-opacity", "fault-opacity-label"],
       ["contact-opacity", "contact-opacity-label"],
@@ -2368,8 +2962,29 @@
       renderScene();
     });
     element("correlate").addEventListener("click", correlateCandidates);
-    element("export-filtered-dxf").addEventListener("click", exportFilteredDxf);
+    element("save-level-set").addEventListener("click", saveLevelSet);
+    element("correlate-level-sets").addEventListener("click", correlateSelectedLevelSets);
+    element("export-filtered-dxf").addEventListener("click", () => {
+      if (!ensureLevelForOutput() && relationVisibility() !== "linked") {
+        return;
+      }
+      if (selectedSimpleZs().length >= 2) {
+        setRelationVisibility("linked");
+      }
+      exportFilteredDxf();
+    });
+    element("export-model-faults").addEventListener("click", exportModelFaults);
+    const mergeButton = element("simple-merge-levels");
+    if (mergeButton) {
+      mergeButton.addEventListener("click", runSimpleMergeLevels);
+    }
+    const buildButton = element("build-model");
+    if (buildButton) {
+      buildButton.addEventListener("click", buildModelSurfaces);
+    }
     refreshLevelWindow();
+    refreshLevelSets();
+    refreshSimpleLevelList();
     element("report-claim-filter").addEventListener("change", () => {
       state.reportLimit = REPORT_PAGE_SIZE;
       renderReportClaims();
@@ -2404,16 +3019,7 @@
       }
       window.Plotly?.relayout(scene, camera);
     });
-    const cameraButton = element("reset-camera");
-    if (cameraButton && !element("build-model")) {
-      const buildButton = document.createElement("button");
-      buildButton.id = "build-model";
-      buildButton.type = "button";
-      buildButton.className = "secondary-button";
-      buildButton.textContent = "3B Yüzeyleri Üret / Göster";
-      cameraButton.insertAdjacentElement("beforebegin", buildButton);
-      buildButton.addEventListener("click", buildModelSurfaces);
-    }
+    element("reset-camera");
     window.addEventListener("resize", () => {
       if (window.Plotly) {
         window.Plotly.Plots.resize(scene);

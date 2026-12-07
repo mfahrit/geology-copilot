@@ -71,6 +71,28 @@ _SCHEMA = (
         analysis_version TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS level_sets (
+        set_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('fault', 'contact')),
+        z_center REAL NOT NULL,
+        tolerance_m REAL NOT NULL,
+        scale_profile TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        note TEXT NOT NULL DEFAULT ''
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS level_set_members (
+        set_id TEXT NOT NULL REFERENCES level_sets(set_id) ON DELETE CASCADE,
+        member_id TEXT NOT NULL,
+        source_feature_ids_json TEXT NOT NULL,
+        geometry_json TEXT NOT NULL,
+        attributes_json TEXT NOT NULL,
+        layer TEXT NOT NULL,
+        PRIMARY KEY (set_id, member_id)
+    )
+    """,
 )
 
 
@@ -493,3 +515,212 @@ def save_contact_context(contact_id, context, database_path=None):
         )
 
     return updated_context
+
+
+def save_level_set(
+    set_id,
+    kind,
+    z_center,
+    tolerance_m,
+    scale_profile,
+    members,
+    note="",
+    database_path=None,
+):
+    """Replace one level representative set and its members."""
+    if not isinstance(set_id, str) or not set_id.strip():
+        raise ValueError("set_id is required.")
+    if kind not in ("fault", "contact"):
+        raise ValueError("kind must be 'fault' or 'contact'.")
+    if (
+        isinstance(z_center, bool)
+        or not isinstance(z_center, (int, float))
+        or not isinstance(tolerance_m, (int, float))
+        or isinstance(tolerance_m, bool)
+    ):
+        raise ValueError("z_center and tolerance_m must be numbers.")
+    if float(tolerance_m) < 0:
+        raise ValueError("tolerance_m must be zero or positive.")
+    if not isinstance(scale_profile, str) or not scale_profile.strip():
+        raise ValueError("scale_profile is required.")
+    if not isinstance(note, str):
+        raise ValueError("note must be text.")
+    if not isinstance(members, list):
+        raise ValueError("members must be a list.")
+
+    path = _database_path(database_path)
+    initialize_database(path)
+    with _connection(path) as connection:
+        connection.execute("DELETE FROM level_set_members WHERE set_id = ?", (set_id,))
+        connection.execute("DELETE FROM level_sets WHERE set_id = ?", (set_id,))
+        connection.execute(
+            """
+            INSERT INTO level_sets
+                (set_id, kind, z_center, tolerance_m, scale_profile, note)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                set_id.strip(),
+                kind,
+                float(z_center),
+                float(tolerance_m),
+                scale_profile.strip(),
+                note,
+            ),
+        )
+        rows = []
+        for member in members:
+            if not isinstance(member, dict):
+                raise ValueError("Each member must be an object.")
+            member_id = member.get("member_id")
+            if not isinstance(member_id, str) or not member_id:
+                raise ValueError("member_id is required.")
+            source_ids = member.get("source_feature_ids")
+            if not isinstance(source_ids, list) or not source_ids:
+                raise ValueError("source_feature_ids must be a non-empty list.")
+            geometry = member.get("geometry")
+            attributes = member.get("attributes") or {}
+            layer = member.get("layer") or "0"
+            if not isinstance(geometry, dict):
+                raise ValueError("member geometry must be an object.")
+            if not isinstance(attributes, dict):
+                raise ValueError("member attributes must be an object.")
+            if not isinstance(layer, str):
+                raise ValueError("member layer must be text.")
+            rows.append(
+                (
+                    set_id.strip(),
+                    member_id,
+                    json.dumps(source_ids, ensure_ascii=False),
+                    json.dumps(geometry, ensure_ascii=False),
+                    json.dumps(attributes, ensure_ascii=False),
+                    layer,
+                )
+            )
+        connection.executemany(
+            """
+            INSERT INTO level_set_members
+                (set_id, member_id, source_feature_ids_json, geometry_json,
+                 attributes_json, layer)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            rows,
+        )
+    return {
+        "set_id": set_id.strip(),
+        "kind": kind,
+        "z_center": float(z_center),
+        "tolerance_m": float(tolerance_m),
+        "scale_profile": scale_profile.strip(),
+        "member_count": len(members),
+        "note": note,
+    }
+
+
+def list_level_sets(database_path=None):
+    path = _database_path(database_path)
+    initialize_database(path)
+    with _connection(path) as connection:
+        rows = connection.execute(
+            """
+            SELECT s.set_id, s.kind, s.z_center, s.tolerance_m, s.scale_profile,
+                   s.created_at, s.note,
+                   COUNT(m.member_id) AS member_count
+            FROM level_sets s
+            LEFT JOIN level_set_members m ON m.set_id = s.set_id
+            GROUP BY s.set_id
+            ORDER BY s.z_center, s.kind, s.set_id
+            """
+        ).fetchall()
+    return [
+        {
+            "set_id": row[0],
+            "kind": row[1],
+            "z_center": row[2],
+            "tolerance_m": row[3],
+            "scale_profile": row[4],
+            "created_at": row[5],
+            "note": row[6],
+            "member_count": row[7],
+        }
+        for row in rows
+    ]
+
+
+def load_level_set_members(set_ids, database_path=None):
+    """Return members for the given set IDs, ordered by set then member."""
+    if not isinstance(set_ids, list) or not set_ids:
+        raise ValueError("level_set_ids must be a non-empty list.")
+    if any(not isinstance(item, str) or not item.strip() for item in set_ids):
+        raise ValueError("Each level_set_id must be non-empty text.")
+    cleaned = [item.strip() for item in set_ids]
+    path = _database_path(database_path)
+    initialize_database(path)
+    placeholders = ",".join("?" for _ in cleaned)
+    with _connection(path) as connection:
+        set_rows = connection.execute(
+            f"""
+            SELECT set_id, kind, z_center, tolerance_m, scale_profile, created_at, note
+            FROM level_sets
+            WHERE set_id IN ({placeholders})
+            ORDER BY z_center, kind, set_id
+            """,
+            cleaned,
+        ).fetchall()
+        found = {row[0] for row in set_rows}
+        missing = [item for item in cleaned if item not in found]
+        if missing:
+            raise ValueError(f"Unknown level set: {missing[0]}")
+        member_rows = connection.execute(
+            f"""
+            SELECT set_id, member_id, source_feature_ids_json, geometry_json,
+                   attributes_json, layer
+            FROM level_set_members
+            WHERE set_id IN ({placeholders})
+            ORDER BY set_id, member_id
+            """,
+            cleaned,
+        ).fetchall()
+    sets = [
+        {
+            "set_id": row[0],
+            "kind": row[1],
+            "z_center": row[2],
+            "tolerance_m": row[3],
+            "scale_profile": row[4],
+            "created_at": row[5],
+            "note": row[6],
+        }
+        for row in set_rows
+    ]
+    members = [
+        {
+            "set_id": row[0],
+            "member_id": row[1],
+            "source_feature_ids": json.loads(row[2]),
+            "geometry": json.loads(row[3]),
+            "attributes": json.loads(row[4]),
+            "layer": row[5],
+        }
+        for row in member_rows
+    ]
+    return {"sets": sets, "members": members}
+
+
+def delete_level_set(set_id, database_path=None):
+    if not isinstance(set_id, str) or not set_id.strip():
+        raise ValueError("set_id is required.")
+    path = _database_path(database_path)
+    initialize_database(path)
+    with _connection(path) as connection:
+        connection.execute(
+            "DELETE FROM level_set_members WHERE set_id = ?",
+            (set_id.strip(),),
+        )
+        deleted = connection.execute(
+            "DELETE FROM level_sets WHERE set_id = ?",
+            (set_id.strip(),),
+        ).rowcount
+    if deleted < 1:
+        raise ValueError("Level set does not exist.")
+    return {"deleted": True, "set_id": set_id.strip()}

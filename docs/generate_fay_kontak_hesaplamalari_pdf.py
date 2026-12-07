@@ -340,7 +340,7 @@ def build():
         bullets(
             [
                 "İz noktaları seyreltilir (~2 m); düzlem normali yazılır.",
-                "Motora en fazla ~60 fay / ~30 kontak; uçları çakışan izler (0.05 m) birleştirilebilir.",
+                "Motora en fazla ~60 fay / ~30 kontak; uçları çakışan izler (0.1 m) birleştirilebilir.",
                 "Atım yoksa yer değiştirme varsayılanı 1 m; kontak skalerı boşsa 0.",
                 "Kesme listesi (fault_optimizer) motora bağlı değildir.",
                 "Mesh isosurface’tir; fay–kontak “kesişim”i örneklenmiş köşe yakınlığıdır.",

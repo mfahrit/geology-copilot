@@ -1,12 +1,14 @@
 """Associate merged faults and contacts by elevation stage.
 
-Same-level pairs are the elevation ranges that overlap or sit within 6 m.
-A wider pair is created only by stepping out from a pair that already exists:
-first 6–20 m, then 20–40 m. A reading at 100 m is never paired directly with
-one at 1000 m.
+Gallery default mirrors Datamine Studio RM practice on production levels:
 
-Named scale profiles are the gallery and the standard field. The default,
-used when no profile is passed, stays the gallery limits above.
+* same-level pairs sit within ±5 m
+* cross-level probe uses two separate Datamine commands:
+  - FNG ``set-face-angle`` — projection face angle (default 60°)
+  - PRO ``project-string-at-angle`` — Relative projection distance (15 m)
+* then a wider stepwise band 15–40 m
+
+A reading at 100 m is never paired directly with one at 1000 m.
 """
 
 import math
@@ -25,10 +27,12 @@ from backend.analysis.spatial_metrics import (
     measure_polyline_intersection,
 )
 
-_SAME_LEVEL_M = 6.0
+_SAME_LEVEL_M = 5.0
+_PRO_RELATIVE_M = 15.0
+_FNG_DEFAULT_FACE_ANGLE_DEG = 60.0
 _BANDS = (
-    (_SAME_LEVEL_M, 20.0, "band_6_20", PRIORITY_2_CROSS_LEVEL),
-    (20.0, 40.0, "band_20_40", PRIORITY_3_STEP_LEVEL),
+    (_SAME_LEVEL_M, _PRO_RELATIVE_M, "band_pro_15", PRIORITY_2_CROSS_LEVEL),
+    (_PRO_RELATIVE_M, 40.0, "band_15_40", PRIORITY_3_STEP_LEVEL),
 )
 _MAX_STRIKE_DIFFERENCE_DEG = 20.0
 _MAX_DIP_DIFFERENCE_DEG = 20.0
@@ -39,6 +43,7 @@ _CELL_M = 30.0
 _AUTO_DISTANCE_M = 3.0
 _AUTO_Z_M = 2.0
 _AUTO_ANGLE_DEG = 12.0
+_MIN_FACE_ANGLE_FOR_SEARCH_DEG = 20.0
 
 _profile_limits = ContextVar("level_profile_limits", default=None)
 
@@ -48,6 +53,8 @@ SCALE_PROFILES = {
         "nearest": _MAX_NEAREST_DISTANCE_M,
         "strike": _MAX_STRIKE_DIFFERENCE_DEG,
         "dip": _MAX_DIP_DIFFERENCE_DEG,
+        "face_angle": _FNG_DEFAULT_FACE_ANGLE_DEG,
+        "pro_relative": _PRO_RELATIVE_M,
         "bands": _BANDS,
     },
     "standart_saha": {
@@ -55,8 +62,10 @@ SCALE_PROFILES = {
         "nearest": 40.0,
         "strike": 25.0,
         "dip": 25.0,
+        "face_angle": _FNG_DEFAULT_FACE_ANGLE_DEG,
+        "pro_relative": 40.0,
         "bands": (
-            (15.0, 40.0, "band_15_40", PRIORITY_2_CROSS_LEVEL),
+            (15.0, 40.0, "band_pro_40", PRIORITY_2_CROSS_LEVEL),
             (40.0, 80.0, "band_40_80", PRIORITY_3_STEP_LEVEL),
         ),
     },
@@ -110,8 +119,10 @@ def limits_from_payload(payload):
         "nearest": nearest,
         "strike": strike,
         "dip": dip,
+        "face_angle": _FNG_DEFAULT_FACE_ANGLE_DEG,
+        "pro_relative": band,
         "bands": (
-            (same, band, "band_custom_1", PRIORITY_2_CROSS_LEVEL),
+            (same, band, "band_pro_custom", PRIORITY_2_CROSS_LEVEL),
             (band, far, "band_custom_2", PRIORITY_3_STEP_LEVEL),
         ),
     }
@@ -142,24 +153,66 @@ def _max_nearest():
     return _MAX_NEAREST_DISTANCE_M if limits is None else limits["nearest"]
 
 
-def _cell_m():
+def _fng_default_face_angle():
+    """Datamine FNG default when the feature has no usable dip."""
     limits = _profile_limits.get()
     if limits is None:
-        return _CELL_M
-    return max(_CELL_M, limits["nearest"])
+        return _FNG_DEFAULT_FACE_ANGLE_DEG
+    return float(limits.get("face_angle", _FNG_DEFAULT_FACE_ANGLE_DEG))
 
 
-def associate_faults(faults, scale_profile=None):
-    """Return same-level, then stepwise cross-level, fault pairs."""
+def _pro_relative_m():
+    """Datamine PRO Relative projection-distance ceiling for the first step-out."""
+    limits = _profile_limits.get()
+    if limits is None:
+        return _PRO_RELATIVE_M
+    return float(limits.get("pro_relative", limits["bands"][0][1]))
+
+
+def _cell_m():
+    return max(_CELL_M, _search_pad_m())
+
+
+def _search_pad_m():
+    """XY pad must cover PRO setback at a gentle FNG face angle."""
+    face = max(_MIN_FACE_ANGLE_FOR_SEARCH_DEG, _fng_default_face_angle())
+    setback = _pro_relative_m() / math.tan(math.radians(face))
+    return _max_nearest() + setback
+
+
+def associate_faults(
+    faults,
+    scale_profile=None,
+    same_level_only=False,
+    different_level_sets_only=False,
+):
+    """Return same-level, then stepwise cross-level, fault pairs.
+
+    ``different_level_sets_only`` is for saved gallery representatives: skip
+    within-set same-level work (already done when the set was saved) and only
+    pair traces that carry distinct ``level_set_id`` attributes.
+    """
     token = _push_profile(scale_profile)
     try:
         usable = [feature for feature in faults if _attitude(feature) is not None]
-        return _staged_pairs(usable, usable, kind="fault")
+        return _staged_pairs(
+            usable,
+            usable,
+            kind="fault",
+            same_level_only=same_level_only,
+            different_level_sets_only=different_level_sets_only,
+        )
     finally:
         _profile_limits.reset(token)
 
 
-def associate_fault_contacts(faults, contacts, scale_profile=None):
+def associate_fault_contacts(
+    faults,
+    contacts,
+    scale_profile=None,
+    same_level_only=False,
+    different_level_sets_only=False,
+):
     """Return fault-contact pairs using the same elevation stages."""
     token = _push_profile(scale_profile)
     try:
@@ -167,28 +220,64 @@ def associate_fault_contacts(faults, contacts, scale_profile=None):
         usable_contacts = [
             feature for feature in contacts if _attitude(feature) is not None
         ]
-        return _staged_pairs(usable_faults, usable_contacts, kind="contact")
+        return _staged_pairs(
+            usable_faults,
+            usable_contacts,
+            kind="contact",
+            same_level_only=same_level_only,
+            different_level_sets_only=different_level_sets_only,
+        )
     finally:
         _profile_limits.reset(token)
 
 
-def _staged_pairs(left_features, right_features, kind):
+def _staged_pairs(
+    left_features,
+    right_features,
+    kind,
+    same_level_only=False,
+    different_level_sets_only=False,
+):
     same_level = []
-    for first, second in _candidate_pairs(left_features, right_features, kind):
-        gap = _elevation_gap(first, second)
-        if gap > _same_level_m() or not _structurally_compatible(first, second, kind):
-            continue
-        same_level.append((first, second, gap, "same_level", PRIORITY_1_SAME_LEVEL))
+    if not different_level_sets_only:
+        for first, second in _candidate_pairs(left_features, right_features, kind):
+            gap = _elevation_gap(first, second)
+            if gap > _same_level_m() or not _structurally_compatible(first, second, kind):
+                continue
+            same_level.append((first, second, gap, "same_level", PRIORITY_1_SAME_LEVEL))
+
+    if same_level_only:
+        selected = same_level
+        if kind == "fault":
+            selected = _limit_end_neighbors(selected)
+        candidates = [
+            _candidate(first, second, gap, stage, tier, kind)
+            for first, second, gap, stage, tier in selected
+        ]
+        if kind == "fault":
+            _mark_auto_merged(candidates)
+            _assign_chains(candidates)
+        return candidates
 
     anchored = _ids(same_level)
     band_pairs = []
-    for lower, upper, stage, tier in _bands():
+    for index, (lower, upper, stage, tier) in enumerate(_bands()):
         found = []
         for first, second in _candidate_pairs(left_features, right_features, kind):
+            if different_level_sets_only and not _different_level_sets(first, second):
+                continue
             gap = _elevation_gap(first, second)
             if not lower < gap <= upper:
                 continue
-            if first.id not in anchored and second.id not in anchored:
+            # PRO Relative band (index 0): Datamine-style lone up/down probe is
+            # allowed without a same-level pair. Wider bands stay stepwise.
+            if index > 0 and first.id not in anchored and second.id not in anchored:
+                continue
+            if index == 0 and anchored and (
+                first.id not in anchored and second.id not in anchored
+            ):
+                # When same-level anchors exist, PRO still extends from them;
+                # unpaired remote pairs wait for a later stepwise link.
                 continue
             if not _structurally_compatible(first, second, kind):
                 continue
@@ -381,6 +470,22 @@ def _ids(pairs):
     return identified
 
 
+def _level_set_id(feature):
+    attributes = getattr(feature, "attributes", None) or {}
+    value = attributes.get("level_set_id")
+    if value is None or value == "":
+        return None
+    return str(value)
+
+
+def _different_level_sets(first, second):
+    left = _level_set_id(first)
+    right = _level_set_id(second)
+    if left is None or right is None:
+        return True
+    return left != right
+
+
 def _candidate_pairs(left_features, right_features, kind):
     if kind == "fault":
         buckets = {}
@@ -428,9 +533,91 @@ def _candidate_pairs(left_features, right_features, kind):
 def _structurally_compatible(first, second, kind):
     if not _orientation_compatible(first, second):
         return False
-    if kind == "fault" and not _continues_along_strike(first, second):
-        return False
-    return _horizontal_nearest(first, second) <= _max_nearest()
+    gap = _elevation_gap(first, second)
+    if gap <= _same_level_m():
+        if kind == "fault" and not _continues_along_strike(first, second):
+            return False
+        return _horizontal_nearest(first, second) <= _max_nearest()
+    # Cross-level: Datamine PRO after FNG face angle, not raw plan distance.
+    return _pro_projected_nearest(first, second) <= _max_nearest()
+
+
+def _face_angle_deg(feature):
+    """FNG face angle: usable dip, else Datamine default (60°)."""
+    attitude = _attitude(feature)
+    if attitude is not None and attitude[1] is not None:
+        dip = float(attitude[1])
+        if 0.0 < dip <= 90.0:
+            return dip
+    return _fng_default_face_angle()
+
+
+def _dip_direction_xy(feature):
+    """Unit vector in dip direction (east, north); 0° = north, clockwise."""
+    attitude = _attitude(feature)
+    if attitude is None:
+        return (0.0, 1.0)
+    direction = attitude[2]
+    if direction is None:
+        direction = (float(attitude[0]) + 90.0) % 360.0
+    radians = math.radians(float(direction) % 360.0)
+    return (math.sin(radians), math.cos(radians))
+
+
+def _project_points_pro(points, delta_z, face_angle_deg, dip_dir_xy):
+    """Project points by vertical ΔZ using FNG face angle (Datamine PRO).
+
+    Help text: projection is vertical in Z; face angle from ``set-face-angle``.
+    Horizontal setback = |ΔZ| / tan(face_angle). Up-dip when rising, down-dip
+    when falling. Near-vertical faces keep XY fixed.
+    """
+    if abs(delta_z) <= 1e-12:
+        return [list(point) for point in points]
+    face = min(90.0, max(0.1, float(face_angle_deg)))
+    if face >= 89.999:
+        return [[point[0], point[1], point[2] + delta_z] for point in points]
+    setback = abs(delta_z) / math.tan(math.radians(face))
+    # Rising → move opposite dip direction (up-dip); falling → down-dip.
+    sign = -1.0 if delta_z > 0.0 else 1.0
+    shift_e = sign * setback * dip_dir_xy[0]
+    shift_n = sign * setback * dip_dir_xy[1]
+    return [
+        [point[0] + shift_e, point[1] + shift_n, point[2] + delta_z]
+        for point in points
+    ]
+
+
+def _horizontal_nearest_points(left_points, right_points):
+    best = math.inf
+    for origin in left_points:
+        for target in right_points:
+            best = min(
+                best,
+                math.hypot(origin[0] - target[0], origin[1] - target[1]),
+            )
+    return best
+
+
+def _pro_projected_nearest(first, second):
+    """Nearest plan distance after PRO-projecting each string onto the other Z."""
+    first_z = centroid(first.points)[2]
+    second_z = centroid(second.points)[2]
+    toward_second = _project_points_pro(
+        first.points,
+        second_z - first_z,
+        _face_angle_deg(first),
+        _dip_direction_xy(first),
+    )
+    toward_first = _project_points_pro(
+        second.points,
+        first_z - second_z,
+        _face_angle_deg(second),
+        _dip_direction_xy(second),
+    )
+    return min(
+        _horizontal_nearest_points(toward_second, second.points),
+        _horizontal_nearest_points(first.points, toward_first),
+    )
 
 
 def _horizontal_nearest(first, second):
@@ -800,7 +987,7 @@ def _xy_near(first, second):
     first_y = [point[1] for point in first.points]
     second_x = [point[0] for point in second.points]
     second_y = [point[1] for point in second.points]
-    pad = _max_nearest()
+    pad = _search_pad_m()
     return not (
         max(first_x) + pad < min(second_x)
         or max(second_x) + pad < min(first_x)

@@ -6,13 +6,16 @@ Yüzey bir litoloji, tenör veya kaynak modeli değildir.
 
 ## Mevcut Durum
 V0.6 yapısal okuma ve V0.7 örtük yüzey motoru çalışıyor.
-Ayrıntı `PROJECT_MEMORY.md` ve `ROADMAP_V07.md` içindedir.
+Kat QA (`level_sets` / `level_card`) ve Datamine ön-veri export bağlı.
+Saha okuma / birleşme kuralları: `docs/SAHA_README.md` (önce bunu oku).
+Ayrıntı `PROJECT_MEMORY.md`, `ROADMAP_V07.md`, `ROADMAP_V075.md` içindedir.
 
 - DXF, PCA (strike / dip / dip direction), saha etiketi karşılaştırması ve aday ilişkiler duruyor.
 - `backend/modeling/` LoopStructural yüzeyini kuruyor: seyreltme, etki elipsoidi, FDI/PLI, ROI, mesh, uç birleştirme (en fazla 60 fay / 30 kontak), kot bantlı devam adayı.
 - `POST /api/model/build` ve `GET /api/model/meshes` bağlı.
-- Kesme listesi (`fault_optimizer.py`) motora uygulanmıyor. Atım yoksa yer değiştirme 1 m. Kontak skalerı boşsa 0.
+- Kesme listesi (`fault_optimizer.py`) motora uygulanmıyor. Atım yoksa yer değiştirme 0 m. Kontak skalerı boşsa 0.
 - Fay–kontak kesişimi, mesh köşe noktalarının yakınlığıdır.
+- Filtreli DXF ve Model Faults CSV export ön-veridir; yaş/atım uydurulmaz.
 
 Aktif hedef, `PROJECT_MEMORY.md` sırasıdır. Jeolojik model işi henüz başlanmamıştır:
 birimli kontak, uydurma atımın kalkması, devam ile kesmenin ayrılması,
@@ -25,6 +28,7 @@ backend/
   ├── models/
   ├── loaders/
   ├── agents/
+  ├── database/
   └── modeling/     (yeni jeolojik iş buraya)
 frontend/
 tests/

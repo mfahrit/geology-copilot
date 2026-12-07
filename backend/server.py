@@ -13,6 +13,11 @@ from backend.database.database import (
     save_contact_context,
     save_review,
 )
+from backend.modeling.level_sets import (
+    list_saved_level_sets,
+    load_representative_features,
+    save_representatives_for_window,
+)
 from backend.dxf.dxf_import import (
     MAX_DXF_BYTES,
     apply_saved_dxf_sources,
@@ -26,6 +31,10 @@ from backend.modeling.level_card import build_level_card
 from backend.modeling.filtered_dxf_export import (
     build_filtered_dxf,
     pack_filtered_dxf_zip,
+)
+from backend.modeling.model_faults_export import (
+    build_model_faults_export,
+    pack_model_faults_zip,
 )
 from backend.modeling.level_association import (
     associate_fault_contacts,
@@ -139,6 +148,10 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         for feature in contacts
         if str(feature.id) in added
     ]
+    skipped = list(engine.skipped)
+    intake_rejected = list(grouping.get("rejected_faults") or []) + list(
+        grouping.get("rejected_contacts") or []
+    )
     result = {
         "built": True,
         "interpolator": engine.interpolator,
@@ -151,7 +164,21 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         "modeled_contact_count": grouping["modeled_contacts"],
         "added_faults": list(engine.added_faults),
         "added_contacts": list(engine.added_contacts),
-        "skipped": list(engine.skipped),
+        "added_fault_count": len(engine.added_faults),
+        "added_contact_count": len(engine.added_contacts),
+        "skipped": skipped,
+        "skipped_count": len(skipped),
+        "skipped_by_reason": _count_skip_reasons(skipped),
+        "intake": {
+            "input_fault_count": grouping["input_faults"],
+            "input_contact_count": grouping["input_contacts"],
+            "modeled_fault_count": grouping["modeled_faults"],
+            "modeled_contact_count": grouping["modeled_contacts"],
+            "rejected_fault_count": grouping.get("rejected_fault_count", 0),
+            "rejected_contact_count": grouping.get("rejected_contact_count", 0),
+            "rejected": intake_rejected,
+            "rejected_by_reason": dict(grouping.get("rejected_by_reason") or {}),
+        },
         "mesh_count": len(serialized["meshes"]),
         "intersection_count": sum(pair["intersects"] for pair in intersections),
         "intersections": intersections,
@@ -261,6 +288,102 @@ def _model_features(features):
     return faults, contacts
 
 
+def _count_skip_reasons(items):
+    counts = {}
+    for item in items or []:
+        reason = (item or {}).get("reason") or "unknown"
+        counts[reason] = counts.get(reason, 0) + 1
+    return counts
+
+
+def _cross_level_rep_candidates(sets, faults, contacts, profile):
+    """PRO only between Z-adjacent level sets (never all selected sets at once)."""
+    ordered = sorted(
+        [item for item in (sets or []) if item.get("set_id")],
+        key=lambda item: float(item.get("z_center") or 0.0),
+    )
+    if len(ordered) < 2:
+        return [], [], []
+
+    faults_by_set = {}
+    for feature in faults or []:
+        set_id = (feature.attributes or {}).get("level_set_id")
+        if set_id:
+            faults_by_set.setdefault(str(set_id), []).append(feature)
+    contacts_by_set = {}
+    for feature in contacts or []:
+        set_id = (feature.attributes or {}).get("level_set_id")
+        if set_id:
+            contacts_by_set.setdefault(str(set_id), []).append(feature)
+
+    fault_candidates = []
+    contact_candidates = []
+    contact_continuations = []
+    seen_fault = set()
+    seen_contact = set()
+    seen_contact_cont = set()
+
+    def _append_unique(target, seen, items, key_fn):
+        for item in items:
+            key = key_fn(item)
+            if key in seen:
+                continue
+            seen.add(key)
+            target.append(item)
+
+    for lower, upper in zip(ordered, ordered[1:]):
+        left_id = str(lower["set_id"])
+        right_id = str(upper["set_id"])
+        fault_pool = faults_by_set.get(left_id, []) + faults_by_set.get(right_id, [])
+        contact_pool = contacts_by_set.get(left_id, []) + contacts_by_set.get(
+            right_id, []
+        )
+        _append_unique(
+            fault_candidates,
+            seen_fault,
+            associate_faults(
+                fault_pool,
+                scale_profile=profile,
+                same_level_only=False,
+                different_level_sets_only=True,
+            ),
+            lambda item: (
+                item.get("candidate_id")
+                or f"{item.get('fault_a')}::{item.get('fault_b')}"
+            ),
+        )
+        _append_unique(
+            contact_candidates,
+            seen_contact,
+            associate_fault_contacts(
+                fault_pool,
+                contact_pool,
+                scale_profile=profile,
+                same_level_only=False,
+                different_level_sets_only=True,
+            ),
+            lambda item: (
+                item.get("candidate_id")
+                or f"{item.get('fault_id')}::{item.get('contact_id')}"
+            ),
+        )
+        _append_unique(
+            contact_continuations,
+            seen_contact_cont,
+            associate_faults(
+                contact_pool,
+                scale_profile=profile,
+                same_level_only=False,
+                different_level_sets_only=True,
+            ),
+            lambda item: (
+                item.get("candidate_id")
+                or f"{item.get('fault_a')}::{item.get('fault_b')}"
+            ),
+        )
+    return fault_candidates, contact_candidates, contact_continuations
+
+
 def _finite_number(value, name):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a number.")
@@ -356,7 +479,80 @@ def correlate_project(payload, database_path=None):
     """Run correlation for the requested level and scale profile only."""
     if not isinstance(payload, dict):
         raise ValueError("JSON request body must be an object.")
+    mode = payload.get("mode") or "same_level_only"
+    if mode not in ("same_level_only", "cross_level_reps", "full"):
+        raise ValueError(
+            "mode must be 'same_level_only', 'cross_level_reps', or 'full'."
+        )
     profile = limits_from_payload(payload)
+    same_level_only = mode == "same_level_only"
+
+    if mode == "cross_level_reps":
+        set_ids = payload.get("level_set_ids")
+        loaded = load_representative_features(set_ids, database_path=database_path)
+        selected_faults = loaded["faults"]
+        selected_contacts = loaded["contacts"]
+        fault_candidates, contact_candidates, contact_continuations = (
+            _cross_level_rep_candidates(
+                loaded["sets"],
+                selected_faults,
+                selected_contacts,
+                profile,
+            )
+        )
+        # Keep raw DXF features; attach current representatives so candidate
+        # foreign keys resolve (member ids are not in the original DXF set).
+        project_data = get_project_data(database_path)
+        faults, contacts = _model_features(project_data.get("features") or [])
+        faults = [
+            feature
+            for feature in faults
+            if not (feature.attributes or {}).get("representative")
+        ]
+        contacts = [
+            feature
+            for feature in contacts
+            if not (feature.attributes or {}).get("representative")
+        ]
+        replace_project_data(
+            faults + selected_faults,
+            contacts + selected_contacts,
+            fault_candidates,
+            contact_candidates,
+            database_path,
+        )
+        return {
+            "correlated": True,
+            "mode": mode,
+            "scale_profile": profile if isinstance(profile, str) else "custom",
+            "level_set_ids": list(set_ids),
+            "sets": loaded["sets"],
+            "z": None,
+            "tolerance_m": None,
+            "fault_count": len(selected_faults),
+            "contact_count": len(selected_contacts),
+            "faults_with_orientation": sum(
+                1 for feature in selected_faults if _has_orientation(feature)
+            ),
+            "contacts_with_orientation": sum(
+                1 for feature in selected_contacts if _has_orientation(feature)
+            ),
+            "fault_candidate_count": len(fault_candidates),
+            "fault_contact_candidate_count": len(contact_candidates),
+            "fault_auto_merged_count": sum(
+                1
+                for candidate in fault_candidates
+                if candidate.get("relation_status") == "AUTO_MERGED"
+            ),
+            "contact_auto_merged_count": sum(
+                1
+                for candidate in contact_continuations
+                if candidate.get("relation_status") == "AUTO_MERGED"
+            ),
+            "contact_continuations": contact_continuations,
+            "fault_candidates": fault_candidates,
+        }
+
     elevation, tolerance = _z_window(payload)
     project_data = get_project_data(database_path)
     faults, contacts = _model_features(project_data.get("features") or [])
@@ -376,13 +572,22 @@ def correlate_project(payload, database_path=None):
         enrich_feature(feature) if not _has_orientation(feature) else feature
         for feature in selected_contacts
     ]
-    fault_candidates = associate_faults(selected_faults, scale_profile=profile)
+    fault_candidates = associate_faults(
+        selected_faults,
+        scale_profile=profile,
+        same_level_only=same_level_only,
+    )
     contact_candidates = associate_fault_contacts(
         selected_faults,
         selected_contacts,
         scale_profile=profile,
+        same_level_only=same_level_only,
     )
-    contact_continuations = associate_faults(selected_contacts, scale_profile=profile)
+    contact_continuations = associate_faults(
+        selected_contacts,
+        scale_profile=profile,
+        same_level_only=same_level_only,
+    )
     enriched = {feature.id: feature for feature in selected_faults + selected_contacts}
     faults = [enriched.get(feature.id, feature) for feature in faults]
     contacts = [enriched.get(feature.id, feature) for feature in contacts]
@@ -405,6 +610,7 @@ def correlate_project(payload, database_path=None):
     )
     return {
         "correlated": True,
+        "mode": mode,
         "scale_profile": profile if isinstance(profile, str) else "custom",
         "z": elevation,
         "tolerance_m": tolerance,
@@ -424,23 +630,71 @@ def correlate_project(payload, database_path=None):
     }
 
 
-def export_filtered_dxf(payload, database_path=None):
-    """Write string and wireframe DXF files for the elevation window."""
+def save_level_set_from_payload(payload, database_path=None):
+    """Build and store gallery representatives for the current Z window."""
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    kind = payload.get("kind") or "fault"
+    if kind not in ("fault", "contact"):
+        raise ValueError("kind must be 'fault' or 'contact'.")
+    profile = limits_from_payload(payload)
     elevation, tolerance = _z_window(payload)
     if elevation is None:
-        raise ValueError("Filtreli DXF için hedef kot gerekir.")
-    profile = limits_from_payload(payload)
+        raise ValueError("z is required to save a level set.")
+    if tolerance is None:
+        tolerance = 5.0
+    project_data = get_project_data(database_path)
+    faults, contacts = _model_features(project_data.get("features") or [])
+    features = faults if kind == "fault" else contacts
+    return save_representatives_for_window(
+        features,
+        kind=kind,
+        z_center=elevation,
+        tolerance_m=tolerance,
+        scale_profile=profile,
+        note=str(payload.get("note") or ""),
+        database_path=database_path,
+    )
+
+
+def export_filtered_dxf(payload, database_path=None):
+    """Write string/wireframe DXF: level window or multilevel-linked QA set."""
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    export_mode = payload.get("export_mode") or "level_window"
     cached = implicit_model_meshes()
     meshes = None if cached is None else cached.get("meshes")
     modeled_traces = None if cached is None else cached.get("modeled_traces")
-    export = build_filtered_dxf(
-        get_project_data(database_path).get("features") or [],
-        elevation=elevation,
-        tolerance=tolerance,
-        scale_profile=profile,
-        meshes=meshes,
-        modeled_traces=modeled_traces,
-    )
+    project_data = get_project_data(database_path)
+
+    if export_mode == "multilevel_linked":
+        from backend.modeling.filtered_dxf_export import build_multilevel_linked_dxf
+
+        min_faults = payload.get("min_source_faults", 3)
+        export = build_multilevel_linked_dxf(
+            project_data.get("features") or [],
+            project_data.get("fault_candidates") or [],
+            min_source_faults=min_faults,
+            meshes=meshes,
+        )
+    elif export_mode == "level_window":
+        elevation, tolerance = _z_window(payload)
+        if elevation is None:
+            raise ValueError("Filtreli DXF için hedef kot gerekir.")
+        profile = limits_from_payload(payload)
+        export = build_filtered_dxf(
+            project_data.get("features") or [],
+            elevation=elevation,
+            tolerance=tolerance,
+            scale_profile=profile,
+            meshes=meshes,
+            modeled_traces=modeled_traces,
+        )
+    else:
+        raise ValueError(
+            "export_mode must be 'multilevel_linked' or 'level_window'."
+        )
+
     counts = export["counts"]
     return (
         pack_filtered_dxf_zip(export),
@@ -450,6 +704,27 @@ def export_filtered_dxf(payload, database_path=None):
         counts["strike_dip_count"],
         counts["surface_edge_count"],
     )
+
+
+def export_model_faults(payload, database_path=None):
+    """Build Datamine Model Faults CSV package from stored fault traces."""
+    if not isinstance(payload, dict):
+        raise ValueError("JSON request body must be an object.")
+    profile = limits_from_payload(payload)
+    elevation, tolerance = _z_window(payload)
+    group_cross_level = payload.get("group_cross_level", True)
+    if not isinstance(group_cross_level, bool):
+        raise ValueError("group_cross_level must be a boolean.")
+
+    project_data = get_project_data(database_path)
+    export = build_model_faults_export(
+        project_data.get("features") or [],
+        scale_profile=profile,
+        elevation=elevation,
+        tolerance=tolerance,
+        group_cross_level=group_cross_level,
+    )
+    return pack_model_faults_zip(export), export["counts"]
 
 
 class GeologyRequestHandler(BaseHTTPRequestHandler):
@@ -531,6 +806,9 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                 )
                 return
             self._send_json(meshes)
+            return
+        if route == "/api/level-sets":
+            self._send_json({"level_sets": list_saved_level_sets()})
             return
 
         static_path = _STATIC_FILES.get(route)
@@ -637,6 +915,10 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(correlate_project(payload))
                 return
 
+            if route == "/api/level-set/save":
+                self._send_json(save_level_set_from_payload(payload))
+                return
+
             if route == "/api/export/filtered-dxf":
                 (
                     zip_bytes,
@@ -657,6 +939,27 @@ class GeologyRequestHandler(BaseHTTPRequestHandler):
                 self.send_header("X-Surface-Count", str(surfaces))
                 self.send_header("X-StrikeDip-Count", str(strike_dip))
                 self.send_header("X-Surface-Edge-Count", str(surface_edges))
+                self.send_header("Content-Length", str(len(zip_bytes)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self._write_chunked(zip_bytes)
+                return
+
+            if route == "/api/export/model-faults":
+                zip_bytes, counts = export_model_faults(payload)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header(
+                    "Content-Disposition",
+                    'attachment; filename="model-faults-rm.zip"',
+                )
+                self.send_header("X-Trace-Count", str(counts["trace_count"]))
+                self.send_header("X-FaultId-Count", str(counts["fault_id_count"]))
+                self.send_header("X-ReadyDip-Count", str(counts["ready_dip_count"]))
+                self.send_header("X-NeedsDip-Count", str(counts["needs_dip_count"]))
+                self.send_header(
+                    "X-Relation-Count", str(counts["relation_count"])
+                )
                 self.send_header("Content-Length", str(len(zip_bytes)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()

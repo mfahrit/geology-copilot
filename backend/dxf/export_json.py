@@ -16,7 +16,7 @@ _FAULT_LABEL_LAYER = "FAY_ETIKET"
 _FAULT_PLANE_LAYER = "FAY_HAT"
 _SINGLE_TRACE_LAYER = "FAY_TEKIL"
 _FAULT_LABEL_TOLERANCE_M = 0.05
-_LINE_JOIN_TOLERANCE_M = 0.05
+_LINE_JOIN_TOLERANCE_M = 0.1
 _FAULT_LABEL_PATTERN = re.compile(
     r"^\s*(?P<code>\S+)\s+"
     r"(?P<strike>[+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*/\s*"

@@ -294,6 +294,31 @@ h2 {
   gap: 0.45rem 0.6rem;
 }
 
+.level-set-panel {
+  flex: 1 0 100%;
+  margin-top: 0.35rem;
+  max-height: 8rem;
+  overflow: auto;
+}
+
+.level-set-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  color: #dce8e7;
+}
+
+.level-set-item {
+  display: block;
+  font-size: 0.8rem;
+  margin: 0.15rem 0;
+}
+
+.level-set-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #9bb0ae;
+}
+
 .scene-frame {
   position: relative;
   display: flex;
@@ -784,5 +809,119 @@ button:disabled {
 
   .report-claims-panel .panel-heading label {
     min-width: 0;
+  }
+}
+
+.simple-workspace {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.simple-flow {
+  padding: 1rem 1.1rem 1.15rem;
+}
+
+.simple-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.simple-step {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface-raised);
+}
+
+.simple-step h2 {
+  margin-bottom: 0.35rem;
+}
+
+.simple-step > p {
+  margin-bottom: 0.75rem;
+}
+
+.primary-button {
+  appearance: none;
+  border: 0;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--accent);
+  color: #10201c;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.simple-level-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: end;
+  margin-bottom: 0.7rem;
+}
+
+.simple-level-toolbar label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.simple-level-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.simple-level-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #142428;
+  color: #dce8e7;
+  font-size: 0.9rem;
+}
+
+.simple-level-item span {
+  color: var(--muted);
+}
+
+.simple-outputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.simple-source {
+  margin: 0.7rem 0 0;
+}
+
+.advanced-lab {
+  margin-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+}
+
+.advanced-lab > summary {
+  cursor: pointer;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+}
+
+@media (min-width: 1100px) {
+  .simple-workspace {
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    align-items: start;
   }
 }

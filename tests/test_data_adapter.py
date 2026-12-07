@@ -112,6 +112,25 @@ class FeatureAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             features_to_observations([fault])
 
+    def test_plan_strike_only_does_not_invent_normal(self):
+        fault = Fault(
+            fault_id="F4",
+            layer="FAULT",
+            source_file="adapter-test",
+            geometry={"type": "POLYLINE", "points": [[0.0, 0.0, 0.0], [5.0, 0.0, 0.0]]},
+            attributes={
+                "strike": 90.0,
+                "orientation_status": "plan_strike_only",
+                "nx": 0.0,
+                "ny": 1.0,
+                "nz": 0.0,
+            },
+        )
+
+        with self.assertRaises(ValueError) as raised:
+            features_to_observations([fault])
+        self.assertIn("PLAN_STRIKE", str(raised.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,15 @@ ve bu izlerden 3B örtük yüzey üretmek.
 
 Üretilen yüzey bir litoloji, tenör veya kaynak modeli değildir.
 
+### Saha okuma (özet)
+
+Kalıcı metin: **`docs/SAHA_README.md`**.
+Ayna haritası → total station nokta nokta → DXF’te yalnız layer (`FAY`/`KONTAK`).
+Aynı süreksizlik birden fazla segment olabilir; birleşme **uç 0.1 m**
+(Datamine **MRS** = `merge-string-segments`; `samples/*_gruplu` MRS sonrası,
+`D:\arşiv\dxf` ham). Yönelim birleşmiş 3B geometride (ve varsa `FAY_ETIKET`).
+Galeri enkesiti dip eşiği değildir.
+
 ---
 
 ## TAMAMLANANLAR
@@ -33,14 +42,30 @@ ve bu izlerden 3B örtük yüzey üretmek.
 - `implicit_engine.py` — FDI/PLI, model kutusu, ROI, hatalı izi atlama
 - `mesh_serializer.py` — Plotly `mesh3d`; fay–kontak “kesişim”i örneklenmiş
   köşe noktalarının yakınlığıdır
-- `trace_grouping.py` — yalnızca uçları çakışan izler birleşir (0.05 m).
+- `trace_grouping.py` — yalnızca uçları çakışan izler birleşir (0.1 m;
+  total station nokta kayması payı).
   Motora en fazla 60 fay ve 30 kontak girer
 - `level_association.py` — kot bantlarıyla devam adayı
-  (galeri: 6 m, sonra 6–20 m, sonra 20–40 m; açık ocak ve bölgesel profiller var)
+  (galeri: ±5 m aynı kat; katlar arası Datamine FNG yüz açısı + PRO Relative ≤15 m;
+  sonra 15–40 m basamak; standart saha profili ayrı)
 - `POST /api/model/build`, `GET /api/model/meshes`
 
 V0.7 görev kuyruğu (`PROMPT_QUEUE_V07.md`) 1–5 tamamlandı.
-Sonraki jeolojik iş bu kuyruğun dışındadır ve henüz başlanmamıştır.
+
+### V0.7 sonrası — Kat QA ve Datamine ön-veri (tamam)
+
+Jeolojik model sırasına girmeden saha QA / export bağlandı:
+
+- `level_sets.py` — aynı-kat `AUTO_MERGED` temsilci + yalnız izler; SQLite kayıt
+- `level_card.py` — galeri kartı; cevher sınırı notundan hw/fw okuma
+- `filtered_dxf_export.py` — filtreli string + wireframe DXF zip
+- `model_faults_export.py` — Studio RM Model Faults CSV zip
+  (`FAULTID`, `DIP`, `DIPDIRN`, aday Starts/Stops)
+- API: `GET /api/level-card`, `GET /api/level-sets`, `POST /api/level-set/save`,
+  `POST /api/correlate`, `POST /api/export/filtered-dxf`,
+  `POST /api/export/model-faults`
+- Akış: aynı-kat korelasyon → `level_sets` → seçilen setlerde
+  yalnız katlar arası PRO (`mode=cross_level_reps`)
 
 ---
 
@@ -50,7 +75,7 @@ Bunlar eksiktir; kod bunları varmış gibi sunmaz:
 
 - Kontak birimi, sınır tipi ve stratigrafik sıra çoğu izde boştur.
   Skaler değer yoksa `val = 0` yazılır. Gençleşme ve tavan/taban yoktur.
-- Fay atımı nitelikte yoksa varsayılan yer değiştirme 1 m'dir.
+- Fay atımı nitelikte yoksa yer değiştirme uydurulmaz (0 m).
   Kayma yönü ve fay türü (normal / ters / doğrultu) yoktur.
 - `optimize_faults` genç fayı kısa izden türetir ve devam adayını kesme
   ilişkisi gibi listeler. Bu liste jeolojik yaş değildir ve
@@ -59,6 +84,7 @@ Bunlar eksiktir; kod bunları varmış gibi sunmaz:
   PCA eğimi fay eğimi olmayabilir; güvenilir eğim saha etiketinden gelir.
 - Etiketsiz ana faylar `computed_unvalidated` kalır.
 - Bir kotu dışarıda bırakıp yüzeyi oraya tahmin eden sınama yoktur.
+- Model Faults / filtreli DXF çıktısı ön-veridir; RM’de jeolog onayı gerekir.
 
 Korelasyon kuralları duruyor:
 
@@ -75,13 +101,16 @@ Farklı referanslar birbirine dönüştürülmez.
 
 ## ŞU ANKİ HEDEF
 
-Örtük yüzeyi jeolojik modele yaklaştırmak. Sıra:
+**Önce V0.7.5** (`ROADMAP_V075.md`, taslak): dip dürüstlüğü, kat QA netliği,
+export onaylı/aday ayrımı, hold-out kot kapısı, motor `skipped` görünürlüğü.
+Jeolojik ontoloji yok; V0.8 kapısı buradan sonra açılır.
+
+V0.8 sırası (V0.7.5 sonrası):
 
 1. Kontağa birim çifti, sınır tipi ve gençleşme tarafı; skaler değer buradan gelsin.
-2. Atım ve kayma karakteri yoksa yer değiştirme uydurulmasın.
+2. Atım ve kayma karakteri yoksa yer değiştirme uydurulmasın. *(varsayılan 0 m — yapıldı)*
 3. Devam, kesme ve sonlanma ayrı ilişki olsun. Yaş, iz uzunluğundan yazılmasın.
-4. Z açıklığı eğimi taşımayan galeri izinde PCA eğimi bastırılsın.
-5. Tutulan bir kota karşı yüzey tahmini.
+4. *(Galeri PCA bastırma + tutulan-kot → V0.7.5’e alındı)*
 
 ---
 

@@ -81,6 +81,26 @@ class TraceGroupingTests(unittest.TestCase):
         self.assertEqual(faults[0].points[0], [0.0, 0.0, 0.0])
         self.assertEqual(faults[0].points[-1], [24.0, 0.0, 16.0])
 
+    def test_endpoints_within_tolerance_merge(self):
+        first = make_fault(
+            "F1",
+            [[0.0, 0.0, 0.0], [20.0, 0.0, 0.0]],
+            orientation_status="not_computed",
+        )
+        first.attributes.pop("dip")
+        first.attributes.pop("dip_direction")
+        second = make_fault(
+            "F2",
+            [[20.08, 0.0, 0.0], [20.08, 0.0, 16.0]],
+            orientation_status="not_computed",
+        )
+        second.attributes.pop("dip")
+        second.attributes.pop("dip_direction")
+
+        faults, _contacts, _stats = select_model_traces([first, second], [])
+
+        self.assertEqual(len(faults), 1)
+
     def test_near_miss_endpoints_do_not_merge(self):
         first = make_fault(
             "F1",
@@ -89,7 +109,7 @@ class TraceGroupingTests(unittest.TestCase):
         )
         second = make_fault(
             "F2",
-            [[20.4, 0.0, 0.0], [20.4, 0.0, 20.0]],
+            [[20.15, 0.0, 0.0], [20.15, 0.0, 20.0]],
             length_3d=20.0,
         )
 

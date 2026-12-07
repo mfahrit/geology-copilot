@@ -36,9 +36,16 @@ class FrontendPresentationTests(unittest.TestCase):
                 "import-fault-dxf",
                 "import-contact-dxf",
                 "import-dxf",
+                "simple-merge-levels",
+                "simple-level-list",
+                "build-model",
                 "show-main-faults",
                 "show-single-traces",
                 "show-contacts",
+                "relation-visibility",
+                "multilevel-linked-count",
+                "multilevel-unlinked-count",
+                "multilevel-min-faults",
                 "level-slicer",
                 "level-center",
                 "level-tolerance",
@@ -51,7 +58,11 @@ class FrontendPresentationTests(unittest.TestCase):
                 "level-clear",
                 "level-window",
                 "correlate",
+                "save-level-set",
+                "correlate-level-sets",
+                "level-set-list",
                 "export-filtered-dxf",
+                "export-model-faults",
                 "view-3d",
                 "view-3d-label",
                 "report-view",
@@ -60,15 +71,34 @@ class FrontendPresentationTests(unittest.TestCase):
                 "raster-frame",
             }.issubset(page.ids)
         )
-        self.assertNotIn("scale-profile", html)
+        self.assertIn('id="scale-profile"', html)
+        self.assertIn('value="acik_ocak_galeri"', html)
+        self.assertIn("Seçilen kotları birleştir", html)
+        self.assertIn("Model Faults CSV", html)
+        app_js = (config.FRONTEND_DIR / "js" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("function runSimpleMergeLevels", app_js)
+        self.assertIn("function relationVisibility", app_js)
+        self.assertIn("function setRelationVisibility", app_js)
+        self.assertIn("linkedIdsCache", app_js)
+        self.assertIn('value="linked"', html)
+        self.assertIn('value="unlinked"', html)
+        self.assertNotIn("show-multilevel-linked", html)
         self.assertIn('id="limit-same"', html)
+        self.assertIn('id="level-tolerance"', html)
+        self.assertIn('value="5"', html)
         self.assertIn('value="15"', html)
         self.assertIn('value="40"', html)
         self.assertIn('value="25"', html)
         self.assertIn('value="80"', html)
         self.assertNotIn("~1120m Alt Kat", html)
         self.assertNotIn("~1135m Üst Kat", html)
-        self.assertNotIn("LEVEL_BOUNDARY_M", (config.FRONTEND_DIR / "js" / "app.js").read_text(encoding="utf-8"))
+        self.assertNotIn("LEVEL_BOUNDARY_M", app_js)
+        self.assertIn("function resolveDipSource", app_js)
+        self.assertIn("PLAN_STRIKE", app_js)
+        self.assertIn("NEEDS_DIP", app_js)
+        self.assertIn("function formatModelBuildStatus", app_js)
+        self.assertIn("girişte elenen", app_js)
+
 
         raster_html = (config.FRONTEND_DIR / "raster" / "index.html").read_text(
             encoding="utf-8"

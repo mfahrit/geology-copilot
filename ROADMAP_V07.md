@@ -1,28 +1,32 @@
 # ROADMAP V07: 3B Örtük Jeolojik Modelleme Motoru
 
-Durum: mühendislik adımları tamam. Çıktı 3B yüzeydir.
-Litoloji hacmi, atım modeli ve yaş sırası bu sürümde yoktur.
+Durum: mühendislik + kat QA / Datamine export tamam. Çıktı 3B yüzey ve
+ön-veri paketidir. Litoloji hacmi, atım modeli ve yaş sırası bu sürümde yoktur.
 Sonraki jeolojik iş listenin sonunda durur ve henüz başlanmamıştır.
 
 ## 1. Mimari konum
 
 DXF (`backend/dxf/`), PCA (`plane_analysis.py`, `fault_orientation.py`) ve
 V0.6 ilişki analizi (`geological_relations.py`, `fault_correlation.py`) duruyor.
-V0.7 bunları `backend/modeling/` üzerinden LoopStructural'a bağlar.
-Python 3.12 (`.venv`). Sunucu `POST /api/model/build` ve `GET /api/model/meshes`
-ile mesh'i arayüze verir. Baş jeolog raporu kesişim özetini `model_derived`
-olarak yazar.
+V0.7 bunları `backend/modeling/` üzerinden LoopStructural'a ve Datamine
+ön-veri export'una bağlar.
+Python 3.12 (`.venv`). Sunucu örtük model, kat setleri ve export uçlarını verir.
+Baş jeolog raporu kesişim özetini `model_derived` olarak yazar.
 
 ## 2. Modüller
 
 ```text
 backend/modeling/
-├── data_adapter.py        # seyreltme ve LoopStructural sütunları
-├── fault_optimizer.py     # etki elipsoidi ve kesme listesi (motora bağlı değil)
-├── implicit_engine.py     # GeologicalModel, FDI/PLI, ROI
-├── mesh_serializer.py     # Plotly mesh3d ve köşe-noktası yakınlığı
-├── trace_grouping.py      # uç çakışmasıyla birleştirme, 60/30 tavan
-└── level_association.py   # kot bantlı devam adayı
+├── data_adapter.py         # seyreltme ve LoopStructural sütunları
+├── fault_optimizer.py      # etki elipsoidi ve kesme listesi (motora bağlı değil)
+├── implicit_engine.py      # GeologicalModel, FDI/PLI, ROI
+├── mesh_serializer.py      # Plotly mesh3d ve köşe-noktası yakınlığı
+├── trace_grouping.py       # uç çakışmasıyla birleştirme, 60/30 tavan
+├── level_association.py    # kot bantlı devam adayı (FNG-PRO + basamak)
+├── level_sets.py           # aynı-kat AUTO_MERGED temsilci + SQLite
+├── level_card.py           # galeri kartı / cevher sınırı notu
+├── filtered_dxf_export.py  # filtreli string + wireframe DXF zip
+└── model_faults_export.py  # Studio RM Model Faults CSV zip
 ```
 
 ## 3. Tamamlanan adımlar
@@ -48,7 +52,7 @@ backend/modeling/
 - Origin / maximum, ROI sonrası kalan noktalardan, %10 pay ile hesaplanır.
 - Fay: `create_and_add_fault`. Kontak: `create_and_add_foliation`.
 - Enterpolatör FDI veya PLI, `nelements=1000`.
-- Nitelikte `displacement` yoksa yer değiştirme 1.0 m'dir.
+- Nitelikte `displacement` yoksa yer değiştirme uydurulmaz (0 m).
 - Yönelimi veya geometrisi bozuk iz `skipped` listesine yazılır, motor düşmez.
 
 ### Adım 4 — Mesh, API, ajan [TAMAMLANDI]
@@ -57,30 +61,46 @@ backend/modeling/
 - Fay–kontak çifti, örneklenmiş köşeler arasındaki en kısa mesafeyle eşlenir.
 - Bu mesafe toleransın altındaysa rapor kesişim der. Ötelenme ölçülmez.
 - Arayüzde 3B yüzey üretme bağlıdır.
+- `POST /api/model/build`, `GET /api/model/meshes`.
 
 ### Adım 5 — İz birleştirme ve kot eşlemesi [TAMAMLANDI]
 
 İlk planda yoktu; motorun ham DXF parçalarıyla çalışması için eklendi.
 
-- Birleşme yalnız uçlar 0.05 m içindeyse olur. Yakın veya aynı düzlemdeki
+- Birleşme yalnız uçlar 0.1 m içindeyse olur. Yakın veya aynı düzlemdeki
   ayrı izler ayrı kalır.
 - Örtük modele en uzun sonuçlardan 60 fay ve 30 kontak girer. Kalan iz yüzeye girmez.
-- Devam adayı önce aynı kot (6 m), sonra 6–20 m, sonra 20–40 m.
+- Devam adayı önce aynı kot (±5 m); katlar arası FNG (`set-face-angle`, dip veya 60°)
+  + PRO (`project-string-at-angle`, Relative ≤15 m); sonra 15–40 m basamak.
   100 m ile 1000 m doğrudan eşlenmez.
 - Ölçek profilleri: `acik_ocak_galeri`, `standart_saha`, `bolgesel_tektonik`.
 
+### Adım 6 — Kat QA ve Datamine ön-veri [TAMAMLANDI]
+
+V0.7 görev kuyruğunun dışında, motoru saha QA'ya bağlamak için eklendi.
+
+- Aynı-kat korelasyon → `level_sets` SQLite temsilci kaydı
+  (`AUTO_MERGED` + yalnız izler, birleşmiş polyline).
+- Seçilen setlerde katlar arası PRO (`mode=cross_level_reps`).
+- `GET /api/level-card`, `GET /api/level-sets`, `POST /api/level-set/save`.
+- `POST /api/correlate` tembel / kot pencereli korelasyon.
+- `POST /api/export/filtered-dxf` — filtreli string + wireframe DXF zip.
+- `POST /api/export/model-faults` — Studio RM Model Faults CSV paketi
+  (`FAULTID`, `DIP`, `DIPDIRN`, aday Starts/Stops; yaş/atım uydurulmaz).
+
 ## 4. Henüz başlanmayan jeolojik iş
 
-Sıra `PROJECT_MEMORY.md` ile aynıdır.
+Sıra `PROJECT_MEMORY.md` ile aynıdır. Ara köprü: `ROADMAP_V075.md`.
 
 1. Kontak: birim çifti, sınır tipi (litoloji, faylı, uyumsuzluk, alterasyon, tenör),
-   gençleşme tarafı. Skaler değer bu kayıttan gelsin.
-2. Fay: atım ve kayma karakteri yoksa 1 m yer değiştirme yazılmasın.
+   gençleşme tarafı. Skaler değer bu kayıttan gelsin. *(V0.8)*
+2. Fay: atım ve kayma karakteri yoksa yer değiştirme yazılmasın. *(varsayılan 0 m — yapıldı)*
 3. Devam, kesme ve sonlanma ayrı kalsın. Yaş, uzunluktan ve devam adayından üretilmesin.
-   Kesme ilişkisi jeolog onayından gelsin.
+   Kesme ilişkisi jeolog onayından gelsin. *(V0.8)*
 4. Z açıklığı eğimi taşımayan galeri izinde PCA eğimi bastırılsın.
-   Etiket yoksa iz yalnızca gidiş kısıtı olsun.
+   Etiket yoksa iz yalnızca gidiş kısıtı olsun. *(→ V0.7.5 Adım A)*
 5. Bir kot tutulup yüzeyin o izi tahmin etmesi sınansın. Tutmayan mesh gösterilmesin.
+   *(→ V0.7.5 Adım D)*
 
 ## 5. Çalışma kuralları
 

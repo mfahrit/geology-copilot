@@ -109,7 +109,14 @@ class ImplicitModelEngine:
                 self._skip(feature_id, kind, "outside_elevation_window")
                 return None
             if not _has_defined_plane(feature):
-                self._skip(feature_id, kind, "no_defined_plane")
+                from backend.modeling.dip_source import resolve_dip_source
+
+                resolved = resolve_dip_source(feature)
+                self._skip(
+                    feature_id,
+                    kind,
+                    f"no_usable_dip:{resolved['dip_src']}",
+                )
                 return None
             points = _roi_points(raw_points, roi_bbox)
             if not points:
@@ -274,25 +281,9 @@ def _overlaps_elevation(points, window):
 
 
 def _has_defined_plane(feature):
-    attributes = getattr(feature, "attributes", None) or {}
-    if attributes.get("field_measurement_conflict"):
-        return False
-    if _number(attributes.get("datamine_dip")) is not None and _number(attributes.get("datamine_strike")) is not None:
-        return True
-    if attributes.get("orientation_status") == "plan_strike_only":
-        return False
-    if (
-        attributes.get("orientation_status") == "computed_unvalidated"
-        and _number(attributes.get("dip")) is not None
-        and _number(attributes.get("dip_direction")) is not None
-    ):
-        return True
-    return (
-        _number(attributes.get("dip")) is not None
-        and _number(attributes.get("nx")) is not None
-        and _number(attributes.get("ny")) is not None
-        and _number(attributes.get("nz")) is not None
-    )
+    from backend.modeling.dip_source import has_usable_dip
+
+    return has_usable_dip(feature)
 
 
 def _surface_attributes(feature):
