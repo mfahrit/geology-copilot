@@ -13,6 +13,10 @@
       <p class="eyebrow">Maden jeolojisi / yerel inceleme</p>
       <h1>Geology Copilot</h1>
       <p class="subhead">DXF yükle → kotları birleştir → 3 çıktıyı indir.</p>
+      <p class="limits-note">
+        Sınırlar: kesme listesi motora bağlı değildir · kesişim = köşe yakınlığı ·
+        aday ≠ onay · birleşme yalnız 0.1 m uç çakışması.
+      </p>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">Veri yükleniyor...</div>
     <div id="connection-alert" class="connection-alert" hidden>
@@ -78,6 +82,11 @@
                 <button id="export-filtered-dxf" class="primary-button" type="button" title="Çok katlı birleşik string + wireframe DXF">Katlar arası string+WF DXF</button>
                 <button id="export-model-faults" class="primary-button" type="button" title="Studio RM Model Faults CSV zip">Model Faults CSV</button>
               </div>
+              <label class="holdout-control" title="Eğitimden çıkarılan kot penceresi; boş bırakılırsa hold-out kapalı">
+                Tutulan kot (hold-out)
+                <input id="holdout-zmin" type="number" step="any" inputmode="decimal" placeholder="Z min">
+                <input id="holdout-zmax" type="number" step="any" inputmode="decimal" placeholder="Z max">
+              </label>
             </li>
           </ol>
         </section>

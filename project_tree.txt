@@ -10,13 +10,9 @@ D:.
 |   Project_map.txt
 |   PROJECT_MEMORY.md
 |   project_tree.txt
-|   PROMPT_QUEUE_V07.md
 |   pytest.ini
 |   README.md
 |   requirements.txt
-|   ROADMAP_V05.md
-|   ROADMAP_V06.md
-|   ROADMAP_V07.md
 |
 +---backend
 |   |   config.py
@@ -88,11 +84,21 @@ D:.
 |               (aktif DXF seçimleri)
 |
 +---docs
-|       architecture.md
-|       data_model.md
-|       Fay_Kontak_Hesaplamalari.pdf
-|       generate_fay_kontak_hesaplamalari_pdf.py
-|       pca_algorithm.md
+|   |   architecture.md
+|   |   data_model.md
+|   |   Fay_Kontak_Hesaplamalari.pdf
+|   |   generate_fay_kontak_hesaplamalari_pdf.py
+|   |   pca_algorithm.md
+|   |   SAHA_README.md
+|   |
+|   \---archive
+|           PROMPT_QUEUE_V07.md
+|           PROMPT_QUEUE_V075.md
+|           README.md
+|           ROADMAP_V05.md
+|           ROADMAP_V06.md
+|           ROADMAP_V07.md
+|           ROADMAP_V075.md
 |
 +---frontend
 |   |   index.html

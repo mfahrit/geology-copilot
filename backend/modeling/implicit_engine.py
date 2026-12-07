@@ -48,6 +48,8 @@ class ImplicitModelEngine:
         self.skipped = []
         self.added_faults = []
         self.added_contacts = []
+        self.holdout_features = []
+        self.holdout_z = None
 
     def build(
         self,
@@ -56,15 +58,24 @@ class ImplicitModelEngine:
         roi_bbox=None,
         elevation=None,
         tolerance=None,
+        holdout_z=None,
     ):
         """Create the model from traces inside the active elevation window.
 
         There is no fixed fault or contact count. A trace is sent to the
         interpolator only when a field measurement or a fitted plane defines
         its dip. Plan-strike traces stay out of the wireframe.
+        Optional ``holdout_z=[z_min, z_max]`` excludes overlapping traces from
+        training and stores them on ``self.holdout_features``.
         """
+        from backend.modeling.data_adapter import partition_features_by_holdout
+
         faults = list(faults or [])
         contacts = list(contacts or [])
+        faults, held_faults = partition_features_by_holdout(faults, holdout_z)
+        contacts, held_contacts = partition_features_by_holdout(contacts, holdout_z)
+        self.holdout_features = held_faults + held_contacts
+        self.holdout_z = holdout_z
         window = _elevation_window(elevation, tolerance)
         self.skipped = []
         self.added_faults = []

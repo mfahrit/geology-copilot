@@ -1,8 +1,8 @@
 # ROADMAP V0.7.5 — Saha güvenilirliği köprüsü
 
-Durum: **taslak (saha modeli netleşti; kalan açık sorular aşağıda)**.  
-Kod adımları, işaretli açık sorular kilitlenmeden veya “varsayılan kabul” ile
-ilerlenmeden başlamaz. Uç birleşme **0.1 m** uygulandı.
+Durum: **tamamlandı (2026-12-07)**.  
+Uç birleşme **0.1 m**, DIP_SRC, kat QA uyarıları, export ayrımı, hold-out ve
+dokümantasyon uygulandı. Sonraki kapı: V0.8.
 
 Amaç: V0.7 örtük yüzey + kat QA + Datamine export’u sahada **yalan söylemeden**
 kullanılabilir hale getirmek. Yeni jeolojik ontoloji (birim, yaş, devam/kesme)

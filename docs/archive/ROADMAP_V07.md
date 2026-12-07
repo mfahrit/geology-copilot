@@ -90,7 +90,7 @@ V0.7 görev kuyruğunun dışında, motoru saha QA'ya bağlamak için eklendi.
 
 ## 4. Henüz başlanmayan jeolojik iş
 
-Sıra `PROJECT_MEMORY.md` ile aynıdır. Ara köprü: `ROADMAP_V075.md`.
+Sıra `PROJECT_MEMORY.md` ile aynıdır. Ara köprü arşivde: `docs/archive/ROADMAP_V075.md`.
 
 1. Kontak: birim çifti, sınır tipi (litoloji, faylı, uyumsuzluk, alterasyon, tenör),
    gençleşme tarafı. Skaler değer bu kayıttan gelsin. *(V0.8)*

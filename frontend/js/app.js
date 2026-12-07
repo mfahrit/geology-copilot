@@ -57,10 +57,11 @@
   const element = (id) => document.getElementById(id);
   const scene = element("scene");
 
-  function setStatus(message, isError = false) {
+  function setStatus(message, isError = false, isWarning = false) {
     const status = element("status");
     status.textContent = message;
-    status.classList.toggle("error", isError);
+    status.classList.toggle("error", Boolean(isError));
+    status.classList.toggle("warning", Boolean(isWarning) && !isError);
     if (!isError) {
       const alert = element("connection-alert");
       if (alert) {
@@ -743,7 +744,29 @@
         .join(", ");
       parts.push(`motorda atlanan ${skipped}${top ? ` (${top})` : ""}`);
     }
+    const holdout = summary.holdout_qa;
+    if (holdout && holdout.status === "fail") {
+      const mean = Number.isFinite(holdout.mean_m)
+        ? `${Number(holdout.mean_m).toFixed(1)} m`
+        : "—";
+      parts.push(
+        `HOLD-OUT UYARI: tutulan kota ortalama mesafe ${mean} > ${holdout.threshold_m ?? 5} m (mesh gösterilmeye devam eder)`,
+      );
+    } else if (holdout && holdout.status === "pass" && holdout.point_count > 0) {
+      parts.push(
+        `hold-out geçti (ort. ${Number(holdout.mean_m).toFixed(1)} m ≤ ${holdout.threshold_m ?? 5} m)`,
+      );
+    }
     return `${parts.join(" · ")}.`;
+  }
+
+  function holdoutPayload() {
+    const zmin = readMeters("holdout-zmin");
+    const zmax = readMeters("holdout-zmax");
+    if (zmin == null || zmax == null) {
+      return null;
+    }
+    return [zmin, zmax];
   }
 
   async function buildModelSurfaces() {
@@ -770,15 +793,22 @@
     setStatus("3B yüzeyler üretiliyor…");
     try {
       const roi = sceneRoi();
+      const payload = roi ? { roi_bbox: roi } : {};
+      const holdout = holdoutPayload();
+      if (holdout) {
+        payload.holdout_z = holdout;
+      }
       const summary = await requestJson("/api/model/build", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(roi ? { roi_bbox: roi } : {}),
+        body: JSON.stringify(payload),
       });
       state.modelMeshes = await requestJson("/api/model/meshes");
+      // Hold-out fail only warns; meshes stay visible for QA.
       state.showModelMeshes = true;
       await renderScene();
-      setStatus(formatModelBuildStatus(summary));
+      const holdoutFailed = summary?.holdout_qa?.status === "fail";
+      setStatus(formatModelBuildStatus(summary), false, holdoutFailed);
     } catch (error) {
       if (!noteConnectionFailure(error, buildModelSurfaces)) {
         setStatus(`3B yüzeyler üretilemedi: ${error.message}`, true);
@@ -1179,37 +1209,37 @@
 
   const PRIORITY_TIER_META = {
     PRIORITY_1_SAME_LEVEL_CONTINUATION: {
-      label: "1. Sıra: Aynı Kat Devam",
+      label: "1. Sıra: Aynı kat devam adayı",
       badgeClass: "priority-1",
       rank: 1,
       isDistant: false,
     },
     PRIORITY_1_SAME_LEVEL: {
-      label: "1. Sıra: Aynı Kat Devam",
+      label: "1. Sıra: Aynı kat devam adayı",
       badgeClass: "priority-1",
       rank: 1,
       isDistant: false,
     },
     PRIORITY_2_CROSS_LEVEL_CONTINUATION: {
-      label: "2. Sıra: Alt-Üst Kat Devam",
+      label: "2. Sıra: Alt-üst kat devam adayı",
       badgeClass: "priority-2",
       rank: 2,
       isDistant: false,
     },
     PRIORITY_2_CROSS_LEVEL: {
-      label: "2. Sıra: Alt-Üst Kat Devam",
+      label: "2. Sıra: Alt-üst kat devam adayı",
       badgeClass: "priority-2",
       rank: 2,
       isDistant: false,
     },
     PRIORITY_3_STEP_LEVEL: {
-      label: "3. Sıra: Kademeli Kot",
+      label: "3. Sıra: Kademeli kot adayı",
       badgeClass: "priority-2",
       rank: 3,
       isDistant: false,
     },
     HIGH_PROBABILITY_CONTINUATION: {
-      label: "Yüksek Olasılıklı Devam",
+      label: "Yüksek öncelikli devam adayı",
       badgeClass: "high",
       rank: 1,
       isDistant: false,
@@ -1817,7 +1847,7 @@
     const reviewCard = document.createElement("div");
     reviewCard.className = "validation-card";
     reviewCard.textContent =
-      "Yüksek öncelik inceleme sırasıdır; tek başına doğrulanmış jeolojik devam veya ilişki kanıtı değildir.";
+      "Yüksek öncelik inceleme sırasıdır; jeolog onayı olmadan kesin ilişki veya devam sayılmaz.";
     validation.append(reviewCard);
     renderReportClaims();
   }
@@ -2055,7 +2085,7 @@
         mode: "lines",
         x: joined.x,
         y: joined.y,
-        name: "Birleşen devam",
+        name: "Otomatik uç birleşmesi (aday)",
         line: { color: COLORS.selectedA, width: state.view3d ? 6 : 3 },
         hoverinfo: "name",
       };
@@ -2379,6 +2409,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      const warningText = Array.isArray(result.warnings) && result.warnings.length
+        ? result.warnings[0]
+        : result.warning;
+      if (warningText && !result.correlated) {
+        setStatus(warningText, true);
+        return;
+      }
       state.contactContinuations = result.contact_continuations || [];
       setStatus(
         `PRO bitti: ${result.fault_count ?? 0} temsilci, ` +

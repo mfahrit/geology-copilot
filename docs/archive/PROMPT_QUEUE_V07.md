@@ -42,7 +42,7 @@
 
 ## Kuyruk sonrası (V0.7 mühendislik uzantısı) [TAMAMLANDI]
 
-Görev 1–5 dışında, saha QA ve Datamine ön-veri için eklendi (ayrıntı `ROADMAP_V07.md` Adım 6):
+Görev 1–5 dışında, saha QA ve Datamine ön-veri için eklendi (ayrıntı `docs/archive/ROADMAP_V07.md` Adım 6):
 
 - `level_association.py` / `level_sets.py` / `level_card.py`
 - `filtered_dxf_export.py` · `POST /api/export/filtered-dxf`

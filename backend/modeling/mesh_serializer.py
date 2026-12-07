@@ -168,6 +168,98 @@ def _feature_kind(feature):
     return "contact"
 
 
+def evaluate_holdout_qa(
+    meshes,
+    holdout_features,
+    threshold_m=INTERSECTION_DISTANCE_M,
+):
+    """Distance of held-out field traces to the solved mesh vertices.
+
+    Returns ``min_m`` / ``mean_m`` / ``max_m`` over hold-out sample points and
+    ``status`` ``pass`` when ``mean_m <= threshold_m``, else ``fail``.
+    """
+    if isinstance(threshold_m, bool) or not isinstance(threshold_m, (int, float)):
+        raise ValueError("threshold_m must be a non-negative finite number.")
+    if not math.isfinite(threshold_m) or threshold_m < 0:
+        raise ValueError("threshold_m must be a non-negative finite number.")
+
+    holdout_points = []
+    for feature in holdout_features or []:
+        geometry = getattr(feature, "geometry", None)
+        if isinstance(geometry, dict) and "points" in geometry:
+            points = geometry["points"]
+        else:
+            points = getattr(feature, "points", None) or ()
+        for point in points:
+            try:
+                holdout_points.append(
+                    [float(point[0]), float(point[1]), float(point[2])]
+                )
+            except (TypeError, ValueError, IndexError):
+                continue
+    holdout_points = np.asarray(holdout_points, dtype=float)
+    if holdout_points.size:
+        holdout_points = holdout_points[np.isfinite(holdout_points).all(axis=1)]
+
+    mesh_points = []
+    for mesh in meshes or []:
+        sample = _sample_vertices(mesh)
+        if len(sample):
+            mesh_points.append(sample)
+    if mesh_points:
+        mesh_points = np.vstack(mesh_points)
+        mesh_points = mesh_points[np.isfinite(mesh_points).all(axis=1)]
+    else:
+        mesh_points = np.zeros((0, 3), dtype=float)
+
+    if len(holdout_points) == 0:
+        return {
+            "min_m": None,
+            "mean_m": None,
+            "max_m": None,
+            "threshold_m": float(threshold_m),
+            "status": "pass",
+            "point_count": 0,
+            "mesh_vertex_count": int(len(mesh_points)),
+        }
+    if len(mesh_points) == 0:
+        return {
+            "min_m": None,
+            "mean_m": None,
+            "max_m": None,
+            "threshold_m": float(threshold_m),
+            "status": "fail",
+            "point_count": int(len(holdout_points)),
+            "mesh_vertex_count": 0,
+        }
+
+    distances, _ = cKDTree(mesh_points).query(holdout_points, k=1)
+    distances = np.asarray(distances, dtype=float)
+    distances = distances[np.isfinite(distances)]
+    if len(distances) == 0:
+        return {
+            "min_m": None,
+            "mean_m": None,
+            "max_m": None,
+            "threshold_m": float(threshold_m),
+            "status": "fail",
+            "point_count": int(len(holdout_points)),
+            "mesh_vertex_count": int(len(mesh_points)),
+        }
+    min_m = float(np.min(distances))
+    mean_m = float(np.mean(distances))
+    max_m = float(np.max(distances))
+    return {
+        "min_m": min_m,
+        "mean_m": mean_m,
+        "max_m": max_m,
+        "threshold_m": float(threshold_m),
+        "status": "pass" if mean_m <= float(threshold_m) else "fail",
+        "point_count": int(len(distances)),
+        "mesh_vertex_count": int(len(mesh_points)),
+    }
+
+
 def summarize_fault_contact_intersections(
     meshes,
     max_distance=INTERSECTION_DISTANCE_M,

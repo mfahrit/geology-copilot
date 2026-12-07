@@ -7,7 +7,11 @@ from pathlib import Path
 import ezdxf
 
 from backend.database.database import get_project_data, replace_project_data
-from backend.modeling.filtered_dxf_export import STRING_DXF_NAME, WIREFRAME_DXF_NAME
+from backend.modeling.filtered_dxf_export import (
+    README_NAME,
+    STRING_DXF_NAME,
+    WIREFRAME_DXF_NAME,
+)
 from backend.models.contact import Contact
 from backend.models.fault import Fault
 from backend.server import correlate_project, export_filtered_dxf, scene_summary
@@ -115,7 +119,7 @@ class LazyCorrelationTests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
                 self.assertEqual(
                     sorted(archive.namelist()),
-                    [STRING_DXF_NAME, WIREFRAME_DXF_NAME],
+                    [README_NAME, STRING_DXF_NAME, WIREFRAME_DXF_NAME],
                 )
 
     def test_filtered_dxf_joins_fault_and_contact_continuations(self):

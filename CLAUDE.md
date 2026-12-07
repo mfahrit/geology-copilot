@@ -5,21 +5,20 @@ DXF fay ve kontak izlerinden yapısal analiz ve 3B örtük yüzey üretmek.
 Yüzey bir litoloji, tenör veya kaynak modeli değildir.
 
 ## Mevcut Durum
-V0.6 yapısal okuma ve V0.7 örtük yüzey motoru çalışıyor.
-Kat QA (`level_sets` / `level_card`) ve Datamine ön-veri export bağlı.
+V0.6–V0.7.5 tamam: yapısal okuma, örtük yüzey, kat QA, Datamine ön-veri,
+dip dürüstlüğü, hold-out kapısı ve saha sınır dili bağlı.
 Saha okuma / birleşme kuralları: `docs/SAHA_README.md` (önce bunu oku).
-Ayrıntı `PROJECT_MEMORY.md`, `ROADMAP_V07.md`, `ROADMAP_V075.md` içindedir.
+Anlık hedef: `PROJECT_MEMORY.md` (V0.8 kapısı). Tamamlanmış planlar: `docs/archive/`.
 
 - DXF, PCA (strike / dip / dip direction), saha etiketi karşılaştırması ve aday ilişkiler duruyor.
-- `backend/modeling/` LoopStructural yüzeyini kuruyor: seyreltme, etki elipsoidi, FDI/PLI, ROI, mesh, uç birleştirme (en fazla 60 fay / 30 kontak), kot bantlı devam adayı.
+- `backend/modeling/` LoopStructural yüzeyini kuruyor: seyreltme, etki elipsoidi, FDI/PLI, ROI, mesh, uç birleştirme (en fazla 60 fay / 30 kontak), kot bantlı devam adayı, hold-out.
 - `POST /api/model/build` ve `GET /api/model/meshes` bağlı.
 - Kesme listesi (`fault_optimizer.py`) motora uygulanmıyor. Atım yoksa yer değiştirme 0 m. Kontak skalerı boşsa 0.
 - Fay–kontak kesişimi, mesh köşe noktalarının yakınlığıdır.
 - Filtreli DXF ve Model Faults CSV export ön-veridir; yaş/atım uydurulmaz.
 
-Aktif hedef, `PROJECT_MEMORY.md` sırasıdır. Jeolojik model işi henüz başlanmamıştır:
-birimli kontak, uydurma atımın kalkması, devam ile kesmenin ayrılması,
-yatay galeri izinde PCA eğiminin bastırılması, tutulan kota karşı yüzey sınaması.
+Aktif hedef V0.8 jeolojik iskelettir (henüz başlanmadı):
+birimli kontak, devam/kesme/sonlanma ayrımı, onaylı kesmenin motora bağlanması.
 
 ## Proje Yapısı
 backend/

@@ -59,7 +59,10 @@ class ModelFaultsExportTests(unittest.TestCase):
         self.assertTrue(all(row["DIPDIRN"] == "90" for row in rows))
         self.assertTrue(all(row["DIP_SRC"] == "PCA" for row in rows))
         self.assertTrue(all(row["STATUS"] == "READY" for row in rows))
+        self.assertTrue(all(row["EXPORT_ROLE"] == "PREPARED" for row in rows))
         self.assertEqual({row["TRACEID"] for row in rows}, {"F1", "F2"})
+        self.assertIn("EXPORT_ROLE=PREPARED", export["readme"].decode("utf-8"))
+        self.assertIn("CANDIDATE_RELATION", export["readme"].decode("utf-8"))
 
     def test_auto_merged_same_level_shares_faultid(self):
         first = _fault(
@@ -105,11 +108,20 @@ class ModelFaultsExportTests(unittest.TestCase):
         self.assertEqual(by_trace["FF"]["DIP_SRC"], "FIELD")
         self.assertEqual(by_trace["FF"]["DIP"], "55")
         self.assertEqual(by_trace["FF"]["STATUS"], "READY")
+        self.assertEqual(by_trace["FF"]["EXPORT_ROLE"], "PREPARED")
         self.assertEqual(by_trace["FP"]["DIP_SRC"], "PLAN_STRIKE")
         self.assertEqual(by_trace["FP"]["DIP"], "")
         self.assertEqual(by_trace["FP"]["STATUS"], "NEEDS_DIP")
+        self.assertEqual(by_trace["FP"]["EXPORT_ROLE"], "HOLD_DIP")
         self.assertEqual(export["counts"]["ready_dip_count"], 1)
         self.assertEqual(export["counts"]["needs_dip_count"], 1)
+        relation_rows = list(
+            csv.DictReader(io.StringIO(export["relations_csv"].decode("utf-8")))
+        )
+        for row in relation_rows:
+            self.assertEqual(row["STATUS"], "CANDIDATE")
+            self.assertEqual(row["EXPORT_ROLE"], "CANDIDATE_RELATION")
+            self.assertIn("kesin", row["NOTE"])
 
     def test_z_window_empty_explains_existing_faults(self):
         faults = [

@@ -30,6 +30,33 @@ LAYER_MODEL_CONTACT = "MODEL_CONTACT"
 
 STRING_DXF_NAME = "filtreli-kot_st.dxf"
 WIREFRAME_DXF_NAME = "filtreli-kot_wftr.dxf"
+README_NAME = "README.txt"
+
+_FILTERED_README = """Geology Copilot — filtreli DXF ön verisi
+=======================================
+
+İçerik
+------
+* filtreli-kot_st.dxf — string (iz) dosyası
+* filtreli-kot_wftr.dxf — wireframe / yüzey kenarı dosyası
+
+Katman anlamı
+-------------
+* JOINED_FAULT / JOINED_CONTACT
+  Aynı yapıya ait parçalar, uçları ≤ 0.1 m çakışınca birleştirilmiş izlerdir
+  (Datamine MRS / merge-string-segments karşılığı). Bu birleşme jeolojik
+  onay veya yaş sırası değildir.
+* TRACE_FAULT / TRACE_CONTACT
+  Tekil / birleşmemiş iz parçalarıdır.
+* STRIKE_DIP — yönelim metni (ön-veri).
+* SURFACE_* / MODEL_* — varsa yüzey kenarı veya model önizlemesi.
+
+Sınırlar
+--------
+* Yaş, atım veya kesin kesme ilişkisi yazılmaz.
+* Aday devam / PRO ilişkileri bu DXF'te kesinlenmez; QA için ayrıdır.
+* Üretilen geometri litoloji / tenör / kaynak modeli değildir.
+"""
 
 _STRING_LAYERS = (
     LAYER_JOINED_FAULT,
@@ -142,6 +169,8 @@ def build_filtered_dxf(
         "wireframe_dxf": _document_bytes(wireframe_document),
         "string_name": STRING_DXF_NAME,
         "wireframe_name": WIREFRAME_DXF_NAME,
+        "readme": _FILTERED_README.encode("utf-8"),
+        "readme_name": README_NAME,
         "counts": {
             "feature_count": feature_count,
             "joined_count": joined_count,
@@ -239,6 +268,8 @@ def build_multilevel_linked_dxf(
         "wireframe_dxf": _document_bytes(wireframe_document),
         "string_name": STRING_DXF_NAME,
         "wireframe_name": WIREFRAME_DXF_NAME,
+        "readme": _FILTERED_README.encode("utf-8"),
+        "readme_name": README_NAME,
         "counts": {
             "feature_count": feature_count,
             "joined_count": joined_count,
@@ -251,11 +282,15 @@ def build_multilevel_linked_dxf(
 
 
 def pack_filtered_dxf_zip(export):
-    """Pack string and wireframe DXF members into one zip archive."""
+    """Pack string, wireframe, and README members into one zip archive."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(export["string_name"], export["string_dxf"])
         archive.writestr(export["wireframe_name"], export["wireframe_dxf"])
+        archive.writestr(
+            export.get("readme_name") or README_NAME,
+            export.get("readme") or _FILTERED_README.encode("utf-8"),
+        )
     return buffer.getvalue()
 
 

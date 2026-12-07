@@ -7,6 +7,7 @@ from backend.database.database import initialize_database, list_level_sets
 from backend.modeling.level_association import associate_faults
 from backend.modeling.level_sets import (
     build_representatives,
+    cross_level_reps_guidance,
     load_representative_features,
     save_representatives_for_window,
 )
@@ -93,6 +94,38 @@ class LevelSetTests(unittest.TestCase):
             with_pro[0]["continuation_evidence"]["level_stage"],
             "band_pro_15",
         )
+
+    def test_cross_level_reps_warns_when_no_level_sets_saved(self):
+        result = correlate_project(
+            {
+                "mode": "cross_level_reps",
+                "level_set_ids": ["missing_set"],
+                "scale_profile": "acik_ocak_galeri",
+            },
+            database_path=self.db,
+        )
+        self.assertFalse(result["correlated"])
+        self.assertEqual(result["mode"], "cross_level_reps")
+        self.assertEqual(result["fault_candidate_count"], 0)
+        self.assertTrue(result["warning"])
+        self.assertIn("Kayıtlı kat seti yok", result["warning"])
+        self.assertEqual(result["warnings"], [result["warning"]])
+        self.assertIn("kesin ilişki değildir", result["warning"])
+
+        empty_selection = correlate_project(
+            {
+                "mode": "cross_level_reps",
+                "level_set_ids": [],
+                "scale_profile": "acik_ocak_galeri",
+            },
+            database_path=self.db,
+        )
+        self.assertFalse(empty_selection["correlated"])
+        self.assertIn("Kayıtlı kat seti yok", empty_selection["warning"])
+
+        guidance = cross_level_reps_guidance(saved_sets=[], level_set_ids=None)
+        self.assertEqual(len(guidance), 1)
+        self.assertIn("same_level_only", guidance[0])
 
     def test_save_and_cross_level_reps_uses_saved_members(self):
         from backend.database.database import replace_project_data

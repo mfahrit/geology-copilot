@@ -44,6 +44,7 @@ TRACE_COLUMNS = (
     "GRP_SRC",
     "LAYER",
     "STATUS",
+    "EXPORT_ROLE",
 )
 
 RELATION_COLUMNS = (
@@ -52,9 +53,14 @@ RELATION_COLUMNS = (
     "STARTS_ON",
     "STOPS_ON",
     "STATUS",
+    "EXPORT_ROLE",
     "PRIORITY",
     "NOTE",
 )
+
+ROLE_PREPARED = "PREPARED"
+ROLE_HOLD_DIP = "HOLD_DIP"
+ROLE_CANDIDATE_RELATION = "CANDIDATE_RELATION"
 
 _README = """Datamine Studio RM — Model Faults ön verisi
 ==========================================
@@ -63,23 +69,33 @@ Bu paket Geology Copilot tarafından üretildi. Amaç: ham DXF fay izlerini
 Studio RM Model Faults (Geology > Surfaces > Faults / model-faults / mfa)
 için attributed string ön verisine çevirmek.
 
+Ayrım (önemli)
+--------------
+* model_faults_traces.csv = HAZIR İZ ön verisi
+  EXPORT_ROLE=PREPARED → DIP_SRC FIELD veya PCA (STATUS=READY).
+  EXPORT_ROLE=HOLD_DIP → eğim yok / PLAN_STRIKE; dik dip uydurulmaz.
+  GRP_SRC=AUTO_MERGED → aynı kat uç birleşmesi (0.1 m) temsilcisi.
+  GRP_SRC=CANDIDATE → kotlar arası devam ADAYI; jeolog onayı olmadan kesin değil.
+* model_faults_relations.csv = incelenmemiş ADAY Starts/Stops
+  EXPORT_ROLE=CANDIDATE_RELATION her zaman. Yaş, atım veya kesin kesme yazılmaz.
+
 1) model_faults_traces.csv
    - Text Importer veya Data Converter ile STRING olarak içe aktarın.
    - Sistem alanları: XP, YP, ZP, PTN, PVALUE
    - Aynı PVALUE = bir iz (trace). Aynı FAULTID = bir fay sheet adayı.
    - DIP / DIPDIRN boşsa Model Faults tek izde varsayılan 90° kullanabilir;
-     DIP_SRC=NONE olan izlerde eğimi panelde gözden geçirin.
+     DIP_SRC=NONE / HOLD_DIP izlerde eğimi panelde gözden geçirin.
    - DIP_SRC: FIELD = saha etiketi, PCA = birleşmiş/hesaplanan düzlem,
      PLAN_STRIKE = yalnız gidiş, NONE = yok.
    - GRP_SRC: SINGLE | AUTO_MERGED | CANDIDATE
-     (CANDIDATE = kotlar arası devam adayı; jeolog onayı gerekir.)
    - STATUS: READY (dip var) | NEEDS_DIP
 
 2) Model Faults içinde
    - Fault traces object olarak bu string'i seçin.
    - FAULTID ile izleri faylara gruplayın (gerekirse Field Mapping).
    - DIP / DIPDIRN kolonlarını map edin.
-   - Starts on / Stops on ilişkilerini panelde tanımlayın.
+   - Starts on / Stops on ilişkilerini panelde tanımlayın; relations CSV
+     yalnız aday listedir.
 
 3) model_faults_relations.csv
    - Yalnızca ADAY kesme/sonlanma listesidir; yaş veya kesin ilişki değildir.
@@ -277,6 +293,11 @@ def _trace_rows(faults, fault_id_map, group_source):
             ready += 1
         else:
             needs += 1
+        export_role = (
+            ROLE_PREPARED
+            if status == "READY" and dip_src in ("FIELD", "PCA")
+            else ROLE_HOLD_DIP
+        )
         for ptn, point in enumerate(fault.points, start=1):
             rows.append(
                 {
@@ -293,6 +314,7 @@ def _trace_rows(faults, fault_id_map, group_source):
                     "GRP_SRC": group_source[fault.id],
                     "LAYER": str(fault.layer or ""),
                     "STATUS": status,
+                    "EXPORT_ROLE": export_role,
                 }
             )
     return rows, {
@@ -337,8 +359,12 @@ def _relation_rows(faults, fault_id_map):
                 "STARTS_ON": "",
                 "STOPS_ON": fault_id_map[older],
                 "STATUS": "CANDIDATE",
+                "EXPORT_ROLE": ROLE_CANDIDATE_RELATION,
                 "PRIORITY": str(item.get("priority_tier") or ""),
-                "NOTE": "length-proxy overprint; not geological age",
+                "NOTE": (
+                    "CANDIDATE_RELATION: length-proxy Starts/Stops adayı; "
+                    "jeolog onayı olmadan kesin kesme/yaş/atım değildir"
+                ),
             }
         )
     return rows

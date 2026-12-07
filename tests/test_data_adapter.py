@@ -131,6 +131,56 @@ class FeatureAdapterTests(unittest.TestCase):
             features_to_observations([fault])
         self.assertIn("PLAN_STRIKE", str(raised.exception))
 
+    def test_holdout_partition_excludes_overlapping_traces(self):
+        from backend.modeling.data_adapter import (
+            parse_holdout_z,
+            partition_features_by_holdout,
+        )
+
+        train_fault = Fault(
+            fault_id="TRAIN",
+            layer="FAULT",
+            source_file="adapter-test",
+            geometry={
+                "type": "POLYLINE",
+                "points": [[0.0, 0.0, 100.0], [10.0, 0.0, 100.0], [0.0, 1.0, 105.0]],
+            },
+            attributes={
+                "strike": 0.0,
+                "dip": 90.0,
+                "dip_direction": 90.0,
+                "orientation_status": "computed_unvalidated",
+            },
+        )
+        hold_fault = Fault(
+            fault_id="HOLD",
+            layer="FAULT",
+            source_file="adapter-test",
+            geometry={
+                "type": "POLYLINE",
+                "points": [[0.0, 0.0, 200.0], [10.0, 0.0, 200.0], [0.0, 1.0, 205.0]],
+            },
+            attributes={
+                "strike": 0.0,
+                "dip": 90.0,
+                "dip_direction": 90.0,
+                "orientation_status": "computed_unvalidated",
+            },
+        )
+        self.assertEqual(parse_holdout_z([205, 195]), (195.0, 205.0))
+        train, held = partition_features_by_holdout(
+            [train_fault, hold_fault],
+            [195.0, 205.0],
+        )
+        self.assertEqual([feature.id for feature in train], ["TRAIN"])
+        self.assertEqual([feature.id for feature in held], ["HOLD"])
+        all_train, none_held = partition_features_by_holdout(
+            [train_fault, hold_fault],
+            None,
+        )
+        self.assertEqual(len(all_train), 2)
+        self.assertEqual(none_held, [])
+
 
 if __name__ == "__main__":
     unittest.main()

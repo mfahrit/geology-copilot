@@ -83,9 +83,17 @@ h2 {
 .subhead,
 .panel-heading p,
 .contact-panel p,
-.canvas-note {
+.canvas-note,
+.limits-note {
   margin-bottom: 0;
   font-size: 0.85rem;
+}
+
+.limits-note {
+  margin-top: 0.45rem;
+  max-width: 36rem;
+  color: var(--muted);
+  line-height: 1.35;
 }
 
 .status {
@@ -102,6 +110,27 @@ h2 {
   border-color: #844b49;
   background: #351f21;
   color: #ffaaa3;
+}
+
+.status.warning {
+  border-color: #8a6a32;
+  background: #2c2618;
+  color: #f0d58a;
+}
+
+.holdout-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.holdout-control input {
+  width: 5.5rem;
+  padding: 0.35rem 0.45rem;
 }
 
 .connection-alert {

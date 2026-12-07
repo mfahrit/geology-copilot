@@ -50,7 +50,7 @@ Galeri enkesiti dip eşiği değildir.
   sonra 15–40 m basamak; standart saha profili ayrı)
 - `POST /api/model/build`, `GET /api/model/meshes`
 
-V0.7 görev kuyruğu (`PROMPT_QUEUE_V07.md`) 1–5 tamamlandı.
+V0.7 görev kuyruğu (`docs/archive/PROMPT_QUEUE_V07.md`) 1–5 tamamlandı.
 
 ### V0.7 sonrası — Kat QA ve Datamine ön-veri (tamam)
 
@@ -83,8 +83,8 @@ Bunlar eksiktir; kod bunları varmış gibi sunmaz:
 - Tek normal, iz boyunca her noktaya uygulanır. Yatay galeri izinde
   PCA eğimi fay eğimi olmayabilir; güvenilir eğim saha etiketinden gelir.
 - Etiketsiz ana faylar `computed_unvalidated` kalır.
-- Bir kotu dışarıda bırakıp yüzeyi oraya tahmin eden sınama yoktur.
 - Model Faults / filtreli DXF çıktısı ön-veridir; RM’de jeolog onayı gerekir.
+  Traces `EXPORT_ROLE=PREPARED|HOLD_DIP`; relations `CANDIDATE_RELATION`.
 
 Korelasyon kuralları duruyor:
 
@@ -99,18 +99,26 @@ Farklı referanslar birbirine dönüştürülmez.
 
 ---
 
+### V0.7.5 — Saha güvenilirliği köprüsü (tamam)
+
+- DIP_SRC sözlüğü (`FIELD` / `PCA` / `PLAN_STRIKE` / `NONE`) + birleşme sonrası yönelim
+- Kat QA: boş `level_set` ile `cross_level_reps` uyarı; aday ≠ onay dili
+- Export: hazır iz vs aday Starts/Stops (`EXPORT_ROLE`); filtreli DXF `README.txt`
+- Hold-out kot kapısı (`holdout_z`, eşik 5 m; fail = sarı uyarı, mesh kalır)
+- Motor `intake` / `skipped` görünürlüğü
+
+Arşiv: `docs/archive/ROADMAP_V075.md`, `docs/archive/PROMPT_QUEUE_V075.md`.
+
+---
+
 ## ŞU ANKİ HEDEF
 
-**Önce V0.7.5** (`ROADMAP_V075.md`, taslak): dip dürüstlüğü, kat QA netliği,
-export onaylı/aday ayrımı, hold-out kot kapısı, motor `skipped` görünürlüğü.
-Jeolojik ontoloji yok; V0.8 kapısı buradan sonra açılır.
-
-V0.8 sırası (V0.7.5 sonrası):
+**V0.8 jeolojik iskelet** (kapı açık; henüz başlanmadı):
 
 1. Kontağa birim çifti, sınır tipi ve gençleşme tarafı; skaler değer buradan gelsin.
 2. Atım ve kayma karakteri yoksa yer değiştirme uydurulmasın. *(varsayılan 0 m — yapıldı)*
 3. Devam, kesme ve sonlanma ayrı ilişki olsun. Yaş, iz uzunluğundan yazılmasın.
-4. *(Galeri PCA bastırma + tutulan-kot → V0.7.5’e alındı)*
+4. Onaylı kesme listesinin motora bağlanması (otomatik değil; jeolog onayı sonrası).
 
 ---
 

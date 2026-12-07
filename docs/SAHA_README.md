@@ -2,7 +2,8 @@
 
 Bu dosya, jeolog–geliştirici konuşmalarında kilitlenen **saha gerçeğini** tutar.
 Amaç: aynı konuları her oturumda yeniden tartışmamak. Yeni ajan / geliştirici
-önce bunu, sonra `PROJECT_MEMORY.md` ve `ROADMAP_V075.md` okusun.
+önce bunu, sonra `PROJECT_MEMORY.md` okusun.
+Tamamlanmış V0.5–V0.7.5 planları: `docs/archive/`.
 
 Son güncelleme: 2026-12-07
 
@@ -153,7 +154,7 @@ dokunulmaz; oryantasyon eşiği dikkatli ele alınır).
 
 V0.7.5 ürün cümlesi: *Yüzey ve Datamine köprüsü sahada yalan söylemesin.*
 
-Ayrıntılı maddeler: `ROADMAP_V075.md`.
+Ayrıntılı maddeler (arşiv): `docs/archive/ROADMAP_V075.md`.
 
 ### V0.7.5 varsayılanlar (itiraz edilmezse böyle)
 
@@ -179,4 +180,4 @@ Ayrıntılı maddeler: `ROADMAP_V075.md`.
 
 Yalnızca saha iş akışı, MRS/ham DXF ayrımı, birleşme toleransı, dip kaynağı
 sözlüğü veya “galeri ≠ dip eşiği” gibi **domain kuralları** değişince.
-Özellik checklist’i için `ROADMAP_*.md`; anlık hedef için `PROJECT_MEMORY.md`.
+Checklist arşivi: `docs/archive/`; anlık hedef: `PROJECT_MEMORY.md` (V0.8).

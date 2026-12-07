@@ -14,6 +14,7 @@ from backend.database.database import (
     save_review,
 )
 from backend.modeling.level_sets import (
+    cross_level_reps_guidance,
     list_saved_level_sets,
     load_representative_features,
     save_representatives_for_window,
@@ -28,6 +29,11 @@ from backend.analysis.enrichment import enrich_feature
 from backend.loaders.geology_loader import load_geology
 from backend.modeling.implicit_engine import ImplicitModelEngine, point_in_roi
 from backend.modeling.level_card import build_level_card
+from backend.modeling.data_adapter import (
+    HOLDOUT_THRESHOLD_M,
+    parse_holdout_z,
+    partition_features_by_holdout,
+)
 from backend.modeling.filtered_dxf_export import (
     build_filtered_dxf,
     pack_filtered_dxf_zip,
@@ -36,16 +42,17 @@ from backend.modeling.model_faults_export import (
     build_model_faults_export,
     pack_model_faults_zip,
 )
+from backend.modeling.mesh_serializer import (
+    evaluate_holdout_qa,
+    serialize_model,
+    summarize_fault_contact_intersections,
+)
 from backend.modeling.level_association import (
     associate_fault_contacts,
     associate_faults,
     limits_from_payload,
 )
 from backend.modeling.trace_grouping import select_model_traces
-from backend.modeling.mesh_serializer import (
-    serialize_model,
-    summarize_fault_contact_intersections,
-)
 from backend.models.contact import Contact
 from backend.models.fault import Fault
 
@@ -121,10 +128,17 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
     engine = ImplicitModelEngine(interpolator=interpolator)
     roi = _roi_bbox(payload.get("roi_bbox"))
     elevation, tolerance = _z_window(payload)
+    holdout_window = parse_holdout_z(payload.get("holdout_z"))
     faults, contacts = _model_features(project_data.get("features") or [])
     faults = [feature for feature in faults if _hits_roi(feature, roi)]
     contacts = [feature for feature in contacts if _hits_roi(feature, roi)]
-    faults, contacts, grouping = select_model_traces(faults, contacts)
+    train_faults, holdout_faults = partition_features_by_holdout(
+        faults, holdout_window
+    )
+    train_contacts, holdout_contacts = partition_features_by_holdout(
+        contacts, holdout_window
+    )
+    faults, contacts, grouping = select_model_traces(train_faults, train_contacts)
     if not faults and not contacts:
         raise ValueError(
             "Seçilen bölgede örtük yüzeye yetecek gruplanmış fay veya kontak yok."
@@ -138,6 +152,19 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
     )
     serialized = serialize_model(model)
     intersections = summarize_fault_contact_intersections(serialized["meshes"])
+    holdout_qa = None
+    if holdout_window is not None:
+        holdout_qa = evaluate_holdout_qa(
+            serialized["meshes"],
+            holdout_faults + holdout_contacts,
+            threshold_m=HOLDOUT_THRESHOLD_M,
+        )
+        holdout_qa = {
+            **holdout_qa,
+            "holdout_z": [holdout_window[0], holdout_window[1]],
+            "holdout_fault_count": len(holdout_faults),
+            "holdout_contact_count": len(holdout_contacts),
+        }
     added = set(engine.added_faults) | set(engine.added_contacts)
     modeled_traces = [
         _modeled_trace(feature, "fault")
@@ -182,6 +209,7 @@ def build_implicit_model_result(project_data, payload=None, *, store=True):
         "mesh_count": len(serialized["meshes"]),
         "intersection_count": sum(pair["intersects"] for pair in intersections),
         "intersections": intersections,
+        "holdout_qa": holdout_qa,
     }
     cached = {
         "built": True,
@@ -489,6 +517,33 @@ def correlate_project(payload, database_path=None):
 
     if mode == "cross_level_reps":
         set_ids = payload.get("level_set_ids")
+        saved_sets = list_saved_level_sets(database_path)
+        warnings = cross_level_reps_guidance(
+            saved_sets=saved_sets,
+            level_set_ids=set_ids,
+        )
+        if warnings:
+            return {
+                "correlated": False,
+                "mode": mode,
+                "scale_profile": profile if isinstance(profile, str) else "custom",
+                "level_set_ids": list(set_ids) if isinstance(set_ids, list) else [],
+                "sets": [],
+                "z": None,
+                "tolerance_m": None,
+                "fault_count": 0,
+                "contact_count": 0,
+                "faults_with_orientation": 0,
+                "contacts_with_orientation": 0,
+                "fault_candidate_count": 0,
+                "fault_contact_candidate_count": 0,
+                "fault_auto_merged_count": 0,
+                "contact_auto_merged_count": 0,
+                "contact_continuations": [],
+                "fault_candidates": [],
+                "warning": warnings[0],
+                "warnings": warnings,
+            }
         loaded = load_representative_features(set_ids, database_path=database_path)
         selected_faults = loaded["faults"]
         selected_contacts = loaded["contacts"]
@@ -551,6 +606,7 @@ def correlate_project(payload, database_path=None):
             ),
             "contact_continuations": contact_continuations,
             "fault_candidates": fault_candidates,
+            "warnings": [],
         }
 
     elevation, tolerance = _z_window(payload)

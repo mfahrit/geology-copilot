@@ -8,7 +8,10 @@ from backend.modeling.implicit_engine import (
     model_bounds,
     point_in_roi,
 )
-from backend.modeling.mesh_serializer import summarize_fault_contact_intersections
+from backend.modeling.mesh_serializer import (
+    evaluate_holdout_qa,
+    summarize_fault_contact_intersections,
+)
 from backend.server import build_implicit_model_result, implicit_model_meshes
 from backend.models.contact import Contact
 from backend.models.fault import Fault
@@ -278,6 +281,91 @@ class ImplicitApiTests(unittest.TestCase):
     def test_rejects_invalid_roi(self):
         with self.assertRaises(ValueError):
             build_implicit_model_result(self.project(), {"roi_bbox": [1, 0, 0]}, store=False)
+
+    def test_holdout_z_excludes_training_traces(self):
+        train = make_fault(
+            "F_TRAIN",
+            [[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [0.0, 0.0, 10.0], [20.0, 0.0, 10.0]],
+        )
+        held = make_fault(
+            "F_HOLD",
+            [[0.0, 5.0, 50.0], [20.0, 5.0, 50.0], [0.0, 5.0, 60.0], [20.0, 5.0, 60.0]],
+        )
+        engine = ImplicitModelEngine(interpolator="FDI", nelements=800)
+        engine.build(faults=[train, held], holdout_z=[45.0, 65.0])
+        self.assertEqual(engine.added_faults, ["F_TRAIN"])
+        self.assertEqual([feature.id for feature in engine.holdout_features], ["F_HOLD"])
+
+    def test_holdout_qa_pass_and_fail_threshold(self):
+        near_mesh = {
+            "feature_name": "F1",
+            "kind": "fault",
+            "x": [0.0, 10.0, 0.0],
+            "y": [0.0, 0.0, 10.0],
+            "z": [0.0, 0.0, 0.0],
+            "i": [0],
+            "j": [1],
+            "k": [2],
+        }
+        near_feature = make_fault(
+            "H_NEAR",
+            [[1.0, 1.0, 0.2], [2.0, 1.0, 0.2]],
+        )
+        passed = evaluate_holdout_qa([near_mesh], [near_feature], threshold_m=5.0)
+        self.assertEqual(passed["status"], "pass")
+        self.assertLessEqual(passed["mean_m"], 5.0)
+
+        far_feature = make_fault(
+            "H_FAR",
+            [[100.0, 100.0, 100.0], [110.0, 100.0, 100.0]],
+        )
+        failed = evaluate_holdout_qa([near_mesh], [far_feature], threshold_m=5.0)
+        self.assertEqual(failed["status"], "fail")
+        self.assertGreater(failed["mean_m"], 5.0)
+
+    def test_build_result_holdout_qa_null_without_window(self):
+        result = build_implicit_model_result(self.project(), {}, store=False)
+        self.assertIsNone(result["holdout_qa"])
+
+    def test_build_result_holdout_qa_summary_when_requested(self):
+        data = self.project()
+        # Add a separate high-Z fault so training still has the Z≈0 plane.
+        data["features"].append(
+            {
+                "id": "F_HOLD",
+                "type": "Fault",
+                "layer": "FAULT",
+                "source_file": "engine-test",
+                "geometry": {
+                    "type": "POLYLINE",
+                    "points": [
+                        [0.0, 5.0, 80.0],
+                        [20.0, 5.0, 80.0],
+                        [0.0, 5.0, 90.0],
+                        [20.0, 5.0, 90.0],
+                    ],
+                },
+                "attributes": {
+                    "strike": 0.0,
+                    "dip": 90.0,
+                    "dip_direction": 90.0,
+                    "nx": 0.0,
+                    "ny": 1.0,
+                    "nz": 0.0,
+                    "orientation_status": "computed_unvalidated",
+                },
+            }
+        )
+        result = build_implicit_model_result(
+            data,
+            {"holdout_z": [75.0, 95.0]},
+            store=False,
+        )
+        self.assertIsNotNone(result["holdout_qa"])
+        self.assertIn(result["holdout_qa"]["status"], {"pass", "fail"})
+        self.assertEqual(result["holdout_qa"]["threshold_m"], 5.0)
+        self.assertEqual(result["holdout_qa"]["holdout_fault_count"], 1)
+        self.assertNotIn("F_HOLD", result["added_faults"])
 
 
 if __name__ == "__main__":

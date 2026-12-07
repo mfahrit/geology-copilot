@@ -14,6 +14,7 @@ from backend.modeling.filtered_dxf_export import (
     LAYER_SURFACE_CONTACT,
     LAYER_SURFACE_FAULT,
     LAYER_TRACE_FAULT,
+    README_NAME,
     STRING_DXF_NAME,
     WIREFRAME_DXF_NAME,
     build_filtered_dxf,
@@ -87,8 +88,12 @@ class FilteredDxfExportTests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
                 self.assertEqual(
                     sorted(archive.namelist()),
-                    [STRING_DXF_NAME, WIREFRAME_DXF_NAME],
+                    [README_NAME, STRING_DXF_NAME, WIREFRAME_DXF_NAME],
                 )
+            readme = _zip_member(zip_bytes, README_NAME).decode("utf-8")
+            self.assertIn("JOINED_FAULT", readme)
+            self.assertIn("TRACE_FAULT", readme)
+            self.assertIn("0.1 m", readme)
             document = ezdxf.read(
                 io.StringIO(_zip_member(zip_bytes, STRING_DXF_NAME).decode("utf-8"))
             )
@@ -273,7 +278,7 @@ class FilteredDxfExportTests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
                 self.assertEqual(
                     sorted(archive.namelist()),
-                    [STRING_DXF_NAME, WIREFRAME_DXF_NAME],
+                    [README_NAME, STRING_DXF_NAME, WIREFRAME_DXF_NAME],
                 )
 
 

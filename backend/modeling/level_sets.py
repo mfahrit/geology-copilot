@@ -263,6 +263,29 @@ def list_saved_level_sets(database_path=None):
     return list_level_sets(database_path=database_path)
 
 
+def cross_level_reps_guidance(*, saved_sets, level_set_ids):
+    """Return warning strings when cross-level PRO cannot run yet.
+
+    Empty saved sets or an empty selection should guide the user to
+    ``same_level_only`` → ``level-set/save`` before ``cross_level_reps``.
+    """
+    warnings = []
+    if not saved_sets:
+        warnings.append(
+            "Kayıtlı kat seti yok. Önce aynı katta korelasyon (same_level_only) "
+            "çalıştırıp level-set/save ile temsilci set kaydedin; sonra en az "
+            "iki set seçerek katlar arası PRO (cross_level_reps) çalıştırın. "
+            "Üretilen adaylar inceleme önceliğidir; jeolog onayı olmadan kesin ilişki değildir."
+        )
+        return warnings
+    if not isinstance(level_set_ids, list) or not level_set_ids:
+        warnings.append(
+            "Katlar arası PRO için en az iki kayıtlı level_set seçin. "
+            "Aday sonuçlar inceleme önceliğidir; onaylanmadan kesin sayılmaz."
+        )
+    return warnings
+
+
 def _feature_id(feature):
     return feature["id"] if isinstance(feature, dict) else feature.id
 

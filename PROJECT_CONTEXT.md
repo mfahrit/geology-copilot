@@ -57,4 +57,4 @@ samples/                     # örnek DXF / görseller
 - Örnek doğrulama: Strike 97.4°, Dip 82.6°, DipDirection 187.4°
 - V0.7 örtük mesh API ve kat QA / Model Faults export bağlı
 
-Kaynak doğruluk: `PROJECT_MEMORY.md`, `ROADMAP_V07.md`, `project_tree.txt`.
+Kaynak doğruluk: `PROJECT_MEMORY.md`, `docs/archive/ROADMAP_V075.md`, `docs/archive/ROADMAP_V07.md`, `project_tree.txt`.

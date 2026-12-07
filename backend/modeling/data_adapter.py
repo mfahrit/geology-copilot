@@ -9,6 +9,7 @@ from backend.analysis.spatial_metrics import plane_normal
 from backend.modeling.dip_source import STATUS_READY, resolve_dip_source
 
 DEFAULT_MIN_SPACING_M = 2.0
+HOLDOUT_THRESHOLD_M = 5.0
 LOOPSTRUCTURAL_COLUMNS = (
     "X",
     "Y",
@@ -19,6 +20,55 @@ LOOPSTRUCTURAL_COLUMNS = (
     "feature_name",
     "val",
 )
+
+
+def parse_holdout_z(holdout_z):
+    """Return ``(z_min, z_max)`` or ``None`` when hold-out is disabled."""
+    if holdout_z is None:
+        return None
+    if not isinstance(holdout_z, (list, tuple)) or len(holdout_z) != 2:
+        raise ValueError("holdout_z must be [z_min, z_max] or null.")
+    if any(isinstance(value, bool) for value in holdout_z):
+        raise ValueError("holdout_z must be [z_min, z_max] or null.")
+    try:
+        z_min = float(holdout_z[0])
+        z_max = float(holdout_z[1])
+    except (TypeError, ValueError) as error:
+        raise ValueError("holdout_z must be [z_min, z_max] or null.") from error
+    if not math.isfinite(z_min) or not math.isfinite(z_max):
+        raise ValueError("holdout_z values must be finite numbers.")
+    if z_min > z_max:
+        z_min, z_max = z_max, z_min
+    return (z_min, z_max)
+
+
+def feature_overlaps_holdout(feature, holdout_z):
+    """True when the feature elevation range overlaps the hold-out window."""
+    window = parse_holdout_z(holdout_z) if not isinstance(holdout_z, tuple) else holdout_z
+    if window is None:
+        return False
+    z_min, z_max = window
+    points = _feature_points(feature)
+    if not points:
+        return False
+    elevations = [float(point[2]) for point in points]
+    return max(elevations) >= z_min and min(elevations) <= z_max
+
+
+def partition_features_by_holdout(features, holdout_z):
+    """Split features into training vs held-out lists by Z window overlap."""
+    window = parse_holdout_z(holdout_z)
+    features = list(features or [])
+    if window is None:
+        return features, []
+    train = []
+    held = []
+    for feature in features:
+        if feature_overlaps_holdout(feature, window):
+            held.append(feature)
+        else:
+            train.append(feature)
+    return train, held
 
 
 def thin_points(points, min_spacing=DEFAULT_MIN_SPACING_M):
